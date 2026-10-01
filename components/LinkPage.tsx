@@ -1,7 +1,8 @@
+import { FaChevronRight } from "react-icons/fa6";
 import type { SiteData } from "@/lib/types";
 import { PLATFORMS, SocialIcon } from "./SocialIcon";
 
-/** หน้า Link Bio: ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
+/** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
 export default function LinkPage({ data, preview = false }: { data: SiteData; preview?: boolean }) {
   const { profile, theme, links, socials } = data;
   const visible = links.filter((l) => l.active && l.title && l.url);
@@ -10,27 +11,41 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
 
   return (
     <div
-      className="flex min-h-full flex-col items-center px-5 py-10"
-      style={{ background: `linear-gradient(160deg, ${theme.bg1}, ${theme.bg2})`, color: theme.text }}
+      className={`relative isolate flex flex-col items-center overflow-hidden px-5 ${
+        preview ? "min-h-full py-9" : "min-h-dvh pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]"
+      }`}
+      style={{ background: `linear-gradient(165deg, ${theme.bg1}, ${theme.bg2})`, color: theme.text }}
     >
+      {/* แสงฟุ้งตกแต่งพื้นหลัง */}
+      <div aria-hidden className="pointer-events-none absolute -top-24 -right-20 -z-10 h-72 w-72 rounded-full opacity-25 blur-3xl" style={{ background: theme.button }} />
+      <div aria-hidden className="pointer-events-none absolute top-1/2 -left-28 -z-10 h-64 w-64 rounded-full opacity-15 blur-3xl" style={{ background: theme.button }} />
+
       <div className="flex w-full max-w-md flex-1 flex-col items-center">
         {profile.avatar && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={profile.avatar} alt="" className="h-24 w-24 rounded-full object-contain drop-shadow-lg" />
+          <div className="animate-rise rounded-full p-1" style={{ background: `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={profile.avatar} alt="" className="h-28 w-28 rounded-full bg-white/10 object-contain p-2 backdrop-blur-sm" />
+          </div>
         )}
-        <h1 className="font-display mt-4 text-center text-2xl font-bold">{profile.name}</h1>
-        {profile.bio && <p className="mt-1.5 text-center text-sm opacity-80">{profile.bio}</p>}
+        <h1 className="font-display animate-rise mt-5 text-center text-[1.7rem] leading-tight font-bold" style={{ animationDelay: "60ms" }}>
+          {profile.name}
+        </h1>
+        {profile.bio && (
+          <p className="animate-rise mt-2 max-w-xs text-center text-[15px] leading-relaxed opacity-80" style={{ animationDelay: "110ms" }}>
+            {profile.bio}
+          </p>
+        )}
 
         {socialsOk.length > 0 && (
-          <div className="mt-5 flex flex-wrap justify-center gap-4">
+          <div className="animate-rise mt-6 flex flex-wrap justify-center gap-3" style={{ animationDelay: "160ms" }}>
             {socialsOk.map((s) => (
               <a
                 key={s.id}
                 href={preview ? undefined : s.url}
-                target="_blank"
                 rel="noopener noreferrer"
                 aria-label={PLATFORMS[s.platform]?.label ?? s.platform}
-                className="text-2xl opacity-90 transition hover:scale-110 hover:opacity-100"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-xl ring-1 ring-white/20 backdrop-blur-sm transition active:scale-90"
+                style={outline || theme.text !== "#FFFFFF" ? { background: "transparent", boxShadow: `inset 0 0 0 1.5px ${theme.text}40` } : undefined}
               >
                 <SocialIcon platform={s.platform} />
               </a>
@@ -38,27 +53,28 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
           </div>
         )}
 
-        <div className="mt-7 flex w-full flex-col gap-3">
-          {visible.map((l) => (
+        <div className="mt-8 flex w-full flex-col gap-3.5">
+          {visible.map((l, i) => (
             <a
               key={l.id}
               href={preview ? undefined : `/go/${l.id}`}
-              target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full px-5 py-3.5 text-center text-[15px] font-medium shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
-              style={
-                outline
+              className="animate-rise group relative flex min-h-[58px] items-center justify-center rounded-2xl px-12 py-3.5 text-center text-[16px] leading-snug font-medium shadow-lg shadow-black/15 transition active:scale-[0.97]"
+              style={{
+                animationDelay: `${220 + i * 60}ms`,
+                ...(outline
                   ? { border: `2px solid ${theme.button}`, color: theme.buttonText }
-                  : { background: theme.button, color: theme.buttonText }
-              }
+                  : { background: theme.button, color: theme.buttonText }),
+              }}
             >
               {l.title}
+              <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />
             </a>
           ))}
           {visible.length === 0 && <p className="text-center text-sm opacity-60">ยังไม่มีลิงก์</p>}
         </div>
       </div>
-      <p className="mt-10 text-xs opacity-50">CAMT · Chiang Mai University</p>
+      <p className="mt-12 text-xs tracking-wide opacity-50">CAMT · Chiang Mai University</p>
     </div>
   );
 }
