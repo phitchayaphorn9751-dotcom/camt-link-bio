@@ -1,0 +1,280 @@
+"use client";
+import Image from "next/image";
+import { useMemo, useRef, useState } from "react";
+import { FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare } from "react-icons/fa6";
+import LinkPage from "./LinkPage";
+import { PLATFORMS, SocialIcon } from "./SocialIcon";
+import { Clicks, LinkItem, PRESETS, SiteData, Social, Theme } from "@/lib/types";
+
+type Tab = "links" | "socials" | "profile" | "design";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "links", label: "ลิงก์" },
+  { id: "socials", label: "โซเชียล" },
+  { id: "profile", label: "โปรไฟล์" },
+  { id: "design", label: "ดีไซน์" },
+];
+
+const uid = () => crypto.randomUUID().slice(0, 8);
+const input =
+  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-plum-soft focus:ring-2 focus:ring-plum-soft/20";
+
+function move<T>(arr: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= arr.length || from === to) return arr;
+  const a = [...arr];
+  a.splice(to, 0, a.splice(from, 1)[0]);
+  return a;
+}
+
+export default function AdminApp({
+  initial, clicks, email, dev,
+}: { initial: SiteData; clicks: Clicks; email: string; dev: boolean }) {
+  const [data, setData] = useState<SiteData>(initial);
+  const [saved, setSaved] = useState(JSON.stringify(initial));
+  const [tab, setTab] = useState<Tab>("links");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const dragFrom = useRef<number | null>(null);
+
+  const dirty = useMemo(() => JSON.stringify(data) !== saved, [data, saved]);
+  const patch = (p: Partial<SiteData>) => setData((d) => ({ ...d, ...p }));
+  const totalClicks = data.links.reduce((s, l) => s + (clicks[l.id] ?? 0), 0);
+
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/admin/data", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "บันทึกไม่สำเร็จ");
+      setData(j.site);
+      setSaved(JSON.stringify(j.site));
+      setMsg({ ok: true, text: "บันทึกแล้ว" });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+      setTimeout(() => setMsg(null), 3500);
+    }
+  };
+
+  const setLink = (i: number, p: Partial<LinkItem>) =>
+    patch({ links: data.links.map((l, k) => (k === i ? { ...l, ...p } : l)) });
+  const setSocial = (i: number, p: Partial<Social>) =>
+    patch({ socials: data.socials.map((s, k) => (k === i ? { ...s, ...p } : s)) });
+  const setTheme = (p: Partial<Theme>) => patch({ theme: { ...data.theme, ...p } });
+
+  const pickAvatar = (file?: File) => {
+    if (!file) return;
+    const img = new window.Image();
+    img.onload = () => {
+      const s = 256 / Math.max(img.width, img.height, 1);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * Math.min(s, 1));
+      c.height = Math.round(img.height * Math.min(s, 1));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      patch({ profile: { ...data.profile, avatar: c.toDataURL("image/png") } });
+    };
+    img.src = URL.createObjectURL(file);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
+        <Image src="/logo.png" alt="CAMT" width={36} height={32} />
+        <h1 className="font-display text-lg font-bold text-plum-deep">Link Bio</h1>
+        <span className="hidden text-xs text-muted sm:inline">{email}{dev && " · โหมดพัฒนา"}</span>
+        <div className="ml-auto flex items-center gap-2">
+          {msg && <span className={`text-sm ${msg.ok ? "text-teal-700" : "text-red-600"}`}>{msg.text}</span>}
+          {dirty && !msg && <span className="text-xs text-gold">ยังไม่ได้บันทึก</span>}
+          <a href="/" target="_blank" className="hidden items-center gap-1 text-sm text-plum hover:underline sm:flex">
+            ดูหน้าเว็บ <FaArrowUpRightFromSquare className="text-xs" />
+          </a>
+          <button onClick={() => setShowPreview((v) => !v)} className="rounded-lg border border-line px-3 py-1.5 text-sm lg:hidden">
+            พรีวิว
+          </button>
+          <button
+            onClick={save}
+            disabled={!dirty || busy}
+            className="rounded-lg bg-plum px-4 py-1.5 text-sm font-medium text-white transition enabled:hover:bg-plum-deep disabled:opacity-40"
+          >
+            {busy ? "กำลังบันทึก…" : "บันทึก"}
+          </button>
+          {!dev && (
+            <form action="/auth/signout" method="post">
+              <button className="text-sm text-muted hover:text-ink">ออก</button>
+            </form>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-6xl gap-6 p-4 lg:grid-cols-[1fr_340px]">
+        <section>
+          <nav className="mb-4 flex gap-1 rounded-xl bg-white p-1 shadow-sm">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  tab === t.id ? "bg-plum text-white" : "text-muted hover:bg-canvas"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          {tab === "links" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted">
+                  {data.links.length} ลิงก์ · คลิกรวม <b className="text-ink">{totalClicks.toLocaleString()}</b> ครั้ง
+                </p>
+                <button
+                  onClick={() => patch({ links: [{ id: uid(), title: "", url: "", active: true }, ...data.links] })}
+                  className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-plum-deep hover:bg-gold-soft"
+                >
+                  <FaPlus /> เพิ่มลิงก์
+                </button>
+              </div>
+              {data.links.map((l, i) => (
+                <div
+                  key={l.id}
+                  draggable
+                  onDragStart={() => (dragFrom.current = i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragFrom.current !== null) patch({ links: move(data.links, dragFrom.current, i) });
+                    dragFrom.current = null;
+                  }}
+                  className={`flex gap-3 rounded-xl bg-white p-3 shadow-sm ${l.active ? "" : "opacity-60"}`}
+                >
+                  <FaGripVertical className="mt-3 cursor-grab text-faint text-muted/50" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <input className={input} placeholder="ชื่อปุ่ม เช่น สมัครเรียน" value={l.title}
+                      onChange={(e) => setLink(i, { title: e.target.value })} />
+                    <input className={input} placeholder="https://…" value={l.url}
+                      onChange={(e) => setLink(i, { url: e.target.value })} />
+                    <p className="text-xs text-muted">คลิกแล้ว {(clicks[l.id] ?? 0).toLocaleString()} ครั้ง</p>
+                  </div>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <label className="relative inline-flex cursor-pointer items-center" title="เปิด/ปิดการแสดง">
+                      <input type="checkbox" checked={l.active} onChange={(e) => setLink(i, { active: e.target.checked })} className="peer sr-only" />
+                      <span className="h-5 w-9 rounded-full bg-line transition peer-checked:bg-plum after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4" />
+                    </label>
+                    <button title="เลื่อนขึ้น" onClick={() => patch({ links: move(data.links, i, i - 1) })} className="p-1 text-muted hover:text-ink"><FaArrowUp /></button>
+                    <button title="เลื่อนลง" onClick={() => patch({ links: move(data.links, i, i + 1) })} className="p-1 text-muted hover:text-ink"><FaArrowDown /></button>
+                    <button title="ลบ" onClick={() => confirm(`ลบ "${l.title || "ลิงก์นี้"}" ?`) && patch({ links: data.links.filter((_, k) => k !== i) })} className="p-1 text-red-400 hover:text-red-600"><FaTrash /></button>
+                  </div>
+                </div>
+              ))}
+              {data.links.length === 0 && <p className="py-10 text-center text-muted">ยังไม่มีลิงก์ กด "เพิ่มลิงก์" เพื่อเริ่ม</p>}
+            </div>
+          )}
+
+          {tab === "socials" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted">ไอคอนโซเชียลที่แสดงใต้ชื่อ</p>
+                <button
+                  onClick={() => patch({ socials: [...data.socials, { id: uid(), platform: "facebook", url: "" }] })}
+                  className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-plum-deep hover:bg-gold-soft"
+                >
+                  <FaPlus /> เพิ่มช่องทาง
+                </button>
+              </div>
+              {data.socials.map((s, i) => (
+                <div key={s.id} className="flex items-center gap-2 rounded-xl bg-white p-3 shadow-sm">
+                  <SocialIcon platform={s.platform} className="shrink-0 text-xl text-plum" />
+                  <select className={`${input} !w-36 shrink-0`} value={s.platform} onChange={(e) => setSocial(i, { platform: e.target.value })}>
+                    {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                  <input className={input}
+                    placeholder={s.platform === "email" ? "mailto:name@camt.info" : s.platform === "phone" ? "tel:0812345678" : "https://…"}
+                    value={s.url} onChange={(e) => setSocial(i, { url: e.target.value })} />
+                  <button onClick={() => patch({ socials: move(data.socials, i, i - 1) })} className="p-1 text-muted hover:text-ink"><FaArrowUp /></button>
+                  <button onClick={() => patch({ socials: move(data.socials, i, i + 1) })} className="p-1 text-muted hover:text-ink"><FaArrowDown /></button>
+                  <button onClick={() => patch({ socials: data.socials.filter((_, k) => k !== i) })} className="p-1 text-red-400 hover:text-red-600"><FaTrash /></button>
+                </div>
+              ))}
+              {data.socials.length === 0 && <p className="py-10 text-center text-muted">ยังไม่มีช่องทางโซเชียล</p>}
+            </div>
+          )}
+
+          {tab === "profile" && (
+            <div className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-4">
+                {data.profile.avatar
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={data.profile.avatar} alt="" className="h-20 w-20 rounded-full bg-canvas object-contain" />
+                  : <div className="h-20 w-20 rounded-full bg-canvas" />}
+                <div className="space-x-2">
+                  <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:bg-canvas">
+                    เปลี่ยนรูป
+                    <input type="file" accept="image/*" hidden onChange={(e) => pickAvatar(e.target.files?.[0])} />
+                  </label>
+                  <button onClick={() => patch({ profile: { ...data.profile, avatar: "/logo.png" } })} className="text-sm text-muted hover:underline">ใช้โลโก้ CAMT</button>
+                </div>
+              </div>
+              <label className="block text-sm">ชื่อ
+                <input className={`${input} mt-1`} value={data.profile.name} onChange={(e) => patch({ profile: { ...data.profile, name: e.target.value } })} />
+              </label>
+              <label className="block text-sm">คำอธิบายสั้น
+                <textarea rows={3} className={`${input} mt-1`} value={data.profile.bio} onChange={(e) => patch({ profile: { ...data.profile, bio: e.target.value } })} />
+              </label>
+            </div>
+          )}
+
+          {tab === "design" && (
+            <div className="space-y-5 rounded-xl bg-white p-5 shadow-sm">
+              <div>
+                <p className="mb-2 text-sm font-medium">ธีมสำเร็จรูป</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {Object.entries(PRESETS).map(([name, t]) => (
+                    <button key={name} onClick={() => patch({ theme: t })}
+                      className="overflow-hidden rounded-lg border border-line text-xs transition hover:ring-2 hover:ring-plum-soft">
+                      <div className="h-10" style={{ background: `linear-gradient(160deg, ${t.bg1}, ${t.bg2})` }}>
+                        <div className="mx-auto mt-3 h-3 w-3/4 rounded-full" style={t.style === "outline" ? { border: `2px solid ${t.button}` } : { background: t.button }} />
+                      </div>
+                      <div className="p-1.5">{name}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {([["bg1", "พื้นหลัง (เริ่ม)"], ["bg2", "พื้นหลัง (จบ)"], ["text", "สีตัวอักษร"], ["button", "สีปุ่ม"], ["buttonText", "สีตัวอักษรปุ่ม"]] as const).map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2 text-sm">
+                    <input type="color" value={data.theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-9 w-9 cursor-pointer rounded border border-line" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-2 text-sm">
+                {(["solid", "outline"] as const).map((s) => (
+                  <button key={s} onClick={() => setTheme({ style: s })}
+                    className={`rounded-lg border px-4 py-2 ${data.theme.style === s ? "border-plum bg-plum text-white" : "border-line"}`}>
+                    {s === "solid" ? "ปุ่มทึบ" : "ปุ่มเส้นขอบ"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <aside className={`${showPreview ? "fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4 lg:static lg:block lg:bg-transparent lg:p-0" : "hidden lg:block"}`}
+          onClick={() => setShowPreview(false)}>
+          <div className="sticky top-20 mx-auto w-[300px]" onClick={(e) => e.stopPropagation()}>
+            <p className="mb-2 text-center text-xs text-muted">พรีวิวมือถือ (สด)</p>
+            <div className="h-[600px] overflow-y-auto rounded-[2rem] border-[6px] border-plum-deep bg-white shadow-xl">
+              <LinkPage data={data} preview />
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
