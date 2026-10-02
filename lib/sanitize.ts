@@ -1,8 +1,10 @@
-import { LinkItem, Profile, SiteData, Social, Theme, DEFAULT_SITE } from "./types";
+import { LinkItem, LinkType, Profile, SiteData, Social, Theme, DEFAULT_SITE } from "./types";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const color = (v: unknown, fb: string) =>
   typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+
+const dt = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? v : undefined);
 
 export function safeUrl(raw: string): string {
   const u = raw.trim();
@@ -32,14 +34,21 @@ export function sanitizeSite(input: unknown): SiteData {
       buttonText: color(t.buttonText, d.buttonText),
       style: t.style === "outline" ? "outline" : "solid",
     },
-    links: (Array.isArray(i.links) ? i.links : []).slice(0, 200).map(
-      (l: Partial<LinkItem>): LinkItem => ({
+    links: (Array.isArray(i.links) ? i.links : []).slice(0, 200).map((l: Partial<LinkItem>): LinkItem => {
+      const type: LinkType = l.type === "header" || l.type === "embed" ? l.type : "link";
+      const img = str(l.image, 60_000);
+      return {
         id: str(l.id, 40) || crypto.randomUUID(),
+        type,
         title: str(l.title, 100),
-        url: safeUrl(str(l.url, 2000)),
+        url: type === "header" ? "" : safeUrl(str(l.url, 2000)),
         active: l.active !== false,
-      }),
-    ),
+        startAt: dt(l.startAt),
+        endAt: dt(l.endAt),
+        featured: type === "link" && l.featured === true,
+        image: type === "link" && (img.startsWith("data:image/") || /^https:\/\//.test(img)) ? img : undefined,
+      };
+    }),
     socials: (Array.isArray(i.socials) ? i.socials : []).slice(0, 30).map(
       (s: Partial<Social>): Social => ({
         id: str(s.id, 40) || crypto.randomUUID(),

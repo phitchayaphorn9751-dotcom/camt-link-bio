@@ -1,7 +1,7 @@
 import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import LinkPage from "@/components/LinkPage";
-import { getSite } from "@/lib/store";
+import { addStat, getSite } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export default async function Home({
   if (q.code) redirect(`/auth/callback?code=${encodeURIComponent(q.code)}`);
   if (q.error_description) redirect(`/admin/login?error=${encodeURIComponent(q.error_description)}`);
   const data = await getSite();
+  await addStat("view");
   return (
     <main>
       <LinkPage data={data} />

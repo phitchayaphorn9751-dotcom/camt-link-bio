@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { Clicks, DEFAULT_SITE, SiteData } from "./types";
+import { bkkDay } from "./linkutils";
+import { DEFAULT_SITE, SiteData, StatRow } from "./types";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -11,13 +12,13 @@ const db = () => createClient(url!, serviceKey!, { auth: { persistSession: false
 
 // โหมดพัฒนา (ไม่มี Supabase): เก็บเป็นไฟล์ใน .data/
 const FILE = path.join(process.cwd(), ".data", "store.json");
-type FileShape = { site: SiteData; clicks: Clicks };
+type FileShape = { site: SiteData; stats: Record<string, Record<string, number>> };
 
 async function readFile(): Promise<FileShape> {
   try {
     return JSON.parse(await fs.readFile(FILE, "utf8"));
   } catch {
-    return { site: DEFAULT_SITE, clicks: {} };
+    return { site: DEFAULT_SITE, stats: {} };
   }
 }
 async function writeFile(d: FileShape) {
@@ -46,25 +47,51 @@ export async function saveSite(site: SiteData) {
   await writeFile({ ...f, site });
 }
 
-export async function getClicks(): Promise<Clicks> {
+const PAGE = 1000;
+
+/** สถิติ 90 วันล่าสุด (ดึงทีละหน้า เพราะ Supabase จำกัด 1,000 แถวต่อครั้ง) */
+export async function getStats(): Promise<StatRow[]> {
+  const since = bkkDay(-89);
   if (hasSupabase) {
-    const { data } = await db().from("clicks").select("link_id,count");
-    return Object.fromEntries((data ?? []).map((r) => [r.link_id, Number(r.count)]));
+    const rows: StatRow[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db()
+        .from("daily_stats")
+        .select("day,key,count")
+        .gte("day", since)
+        .range(from, from + PAGE - 1);
+      if (error) {
+        console.error("getStats", error.message);
+        break;
+      }
+      rows.push(...(data ?? []).map((r) => ({ day: r.day as string, key: r.key as string, count: Number(r.count) })));
+      if (!data || data.length < PAGE) break;
+    }
+    return rows;
   }
-  return (await readFile()).clicks;
+  const f = await readFile();
+  return Object.entries(f.stats ?? {}).flatMap(([day, keys]) =>
+    day < since ? [] : Object.entries(keys).map(([key, count]) => ({ day, key, count })),
+  );
 }
 
-export async function addClick(id: string) {
+/** นับ 1 ครั้ง: key = "view" หรือ id ลิงก์ */
+export async function addStat(key: string) {
+  const day = bkkDay();
   try {
     if (hasSupabase) {
-      await db().rpc("increment_click", { p_id: id });
+      const { error } = await db().rpc("increment_stat", { p_day: day, p_key: key });
+      if (error) console.error("addStat", error.message);
       return;
     }
     if (process.env.NODE_ENV === "production") return;
     const f = await readFile();
-    f.clicks[id] = (f.clicks[id] ?? 0) + 1;
+    f.stats ??= {};
+    f.stats[day] ??= {};
+    f.stats[day][key] = (f.stats[day][key] ?? 0) + 1;
     await writeFile(f);
-  } catch {
+  } catch (e) {
     // การนับสถิติล้มเหลวต้องไม่ทำให้ผู้ใช้เข้าลิงก์ไม่ได้
+    console.error("addStat", e);
   }
 }

@@ -1,23 +1,30 @@
 "use client";
 import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
-import { FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare, FaLink, FaShareNodes, FaUser, FaPalette, FaEye, FaXmark } from "react-icons/fa6";
+import {
+  FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
+  FaLink, FaShareNodes, FaUser, FaPalette, FaEye, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
+} from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import LinkPage from "./LinkPage";
+import SharePanel from "./SharePanel";
 import { PLATFORMS, SocialIcon } from "./SocialIcon";
-import { Clicks, LinkItem, PRESETS, SiteData, Social, Theme } from "@/lib/types";
+import StatsPanel from "./StatsPanel";
+import { embedSrc, scheduleStatus } from "@/lib/linkutils";
+import { LinkItem, LinkType, PRESETS, SiteData, Social, StatRow, Theme } from "@/lib/types";
 
-type Tab = "links" | "socials" | "profile" | "design";
+type Tab = "links" | "socials" | "profile" | "design" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
   { id: "links", label: "ลิงก์", Icon: FaLink },
   { id: "socials", label: "โซเชียล", Icon: FaShareNodes },
   { id: "profile", label: "โปรไฟล์", Icon: FaUser },
   { id: "design", label: "ดีไซน์", Icon: FaPalette },
+  { id: "stats", label: "สถิติ", Icon: FaChartColumn },
 ];
 
 const uid = () => crypto.randomUUID().slice(0, 8);
 const input =
-  "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base outline-none sm:text-sm focus:border-plum-soft focus:ring-2 focus:ring-plum-soft/20";
+  "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base outline-none focus:border-plum-soft focus:ring-2 focus:ring-plum-soft/20 sm:text-sm";
 
 function move<T>(arr: T[], from: number, to: number): T[] {
   if (to < 0 || to >= arr.length || from === to) return arr;
@@ -26,9 +33,34 @@ function move<T>(arr: T[], from: number, to: number): T[] {
   return a;
 }
 
+/** ย่อรูปในเบราว์เซอร์ก่อนเก็บ (ไม่ต้องใช้ที่เก็บไฟล์แยก) */
+function resizeImage(file: File, size: number, square: boolean): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      if (square) {
+        c.width = c.height = size;
+        const s = Math.min(img.width, img.height);
+        c.getContext("2d")!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      } else {
+        const k = Math.min(size / Math.max(img.width, img.height, 1), 1);
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      }
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+const STATUS_LABEL = { live: "", pending: "รอเวลาแสดง", expired: "หมดเวลาแล้ว" } as const;
+
 export default function AdminApp({
-  initial, clicks, email, dev,
-}: { initial: SiteData; clicks: Clicks; email: string; dev: boolean }) {
+  initial, stats, email, dev,
+}: { initial: SiteData; stats: StatRow[]; email: string; dev: boolean }) {
   const [data, setData] = useState<SiteData>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [tab, setTab] = useState<Tab>("links");
@@ -39,7 +71,11 @@ export default function AdminApp({
 
   const dirty = useMemo(() => JSON.stringify(data) !== saved, [data, saved]);
   const patch = (p: Partial<SiteData>) => setData((d) => ({ ...d, ...p }));
-  const totalClicks = data.links.reduce((s, l) => s + (clicks[l.id] ?? 0), 0);
+  const clicksOf = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const r of stats) if (r.key !== "view") m[r.key] = (m[r.key] ?? 0) + r.count;
+    return m;
+  }, [stats]);
 
   const save = async () => {
     setBusy(true);
@@ -68,20 +104,10 @@ export default function AdminApp({
   const setSocial = (i: number, p: Partial<Social>) =>
     patch({ socials: data.socials.map((s, k) => (k === i ? { ...s, ...p } : s)) });
   const setTheme = (p: Partial<Theme>) => patch({ theme: { ...data.theme, ...p } });
+  const addItem = (type: LinkType) =>
+    patch({ links: [{ id: uid(), type, title: "", url: "", active: true }, ...data.links] });
 
-  const pickAvatar = (file?: File) => {
-    if (!file) return;
-    const img = new window.Image();
-    img.onload = () => {
-      const s = 256 / Math.max(img.width, img.height, 1);
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * Math.min(s, 1));
-      c.height = Math.round(img.height * Math.min(s, 1));
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      patch({ profile: { ...data.profile, avatar: c.toDataURL("image/png") } });
-    };
-    img.src = URL.createObjectURL(file);
-  };
+  const now = Date.now();
 
   return (
     <div className="min-h-screen">
@@ -117,7 +143,7 @@ export default function AdminApp({
 
       <div className="mx-auto grid max-w-6xl gap-6 p-4 pb-28 lg:grid-cols-[1fr_340px] lg:pb-4">
         <section>
-          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
+          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -134,51 +160,122 @@ export default function AdminApp({
 
           {tab === "links" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted">
-                  {data.links.length} ลิงก์ · คลิกรวม <b className="text-ink">{totalClicks.toLocaleString()}</b> ครั้ง
-                </p>
-                <button
-                  onClick={() => patch({ links: [{ id: uid(), title: "", url: "", active: true }, ...data.links] })}
-                  className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-plum-deep hover:bg-gold-soft"
-                >
-                  <FaPlus /> เพิ่มลิงก์
-                </button>
+              <SharePanel />
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-sm text-muted">{data.links.length} รายการ</p>
+                <div className="flex gap-2">
+                  {([
+                    ["link", "ลิงก์", FaPlus],
+                    ["header", "หัวข้อ", FaHeading],
+                    ["embed", "ฝังสื่อ", FaCirclePlay],
+                  ] as const).map(([t, label, Icon]) => (
+                    <button key={t} onClick={() => addItem(t)}
+                      className={`flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-sm font-medium active:scale-95 ${t === "link" ? "bg-gold text-plum-deep" : "bg-white text-plum shadow-sm"}`}>
+                      <Icon className="text-xs" /> {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {data.links.map((l, i) => (
-                <div
-                  key={l.id}
-                  draggable
-                  onDragStart={() => (dragFrom.current = i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (dragFrom.current !== null) patch({ links: move(data.links, dragFrom.current, i) });
-                    dragFrom.current = null;
-                  }}
-                  className={`rounded-2xl bg-white p-3.5 shadow-sm transition ${l.active ? "" : "opacity-60"}`}
-                >
-                  <div className="flex gap-2.5">
-                    <FaGripVertical className="mt-3.5 hidden shrink-0 cursor-grab text-muted/50 sm:block" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <input className={input} placeholder="ชื่อปุ่ม เช่น สมัครเรียน" value={l.title}
-                        onChange={(e) => setLink(i, { title: e.target.value })} />
-                      <input className={input} inputMode="url" autoCapitalize="none" placeholder="https://…" value={l.url}
-                        onChange={(e) => setLink(i, { url: e.target.value })} />
+
+              {data.links.map((l, i) => {
+                const st = scheduleStatus(l, now);
+                const emb = l.type === "embed" ? embedSrc(l.url) : null;
+                const hasOpts = !!(l.startAt || l.endAt || l.featured || l.image);
+                return (
+                  <div
+                    key={l.id}
+                    draggable
+                    onDragStart={() => (dragFrom.current = i)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragFrom.current !== null) patch({ links: move(data.links, dragFrom.current, i) });
+                      dragFrom.current = null;
+                    }}
+                    className={`rounded-2xl p-3.5 shadow-sm transition ${l.type === "header" ? "bg-plum/5" : "bg-white"} ${l.active && st === "live" ? "" : "opacity-60"}`}
+                  >
+                    <div className="flex gap-2.5">
+                      <FaGripVertical className="mt-3.5 hidden shrink-0 cursor-grab text-muted/50 sm:block" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex items-center gap-2 text-[11px] text-muted">
+                          <span className="rounded-full bg-canvas px-2 py-0.5">
+                            {l.type === "link" ? "ลิงก์" : l.type === "header" ? "หัวข้อ" : "ฝังสื่อ"}
+                          </span>
+                          {l.featured && <span className="text-gold">★ ปักหมุด</span>}
+                          {st !== "live" && <span className="text-amber-700">{STATUS_LABEL[st]}</span>}
+                        </div>
+                        <input className={input}
+                          placeholder={l.type === "header" ? "ชื่อหัวข้อ เช่น หลักสูตร" : l.type === "embed" ? "ชื่อ (ไม่บังคับ)" : "ชื่อปุ่ม เช่น สมัครเรียน"}
+                          value={l.title} onChange={(e) => setLink(i, { title: e.target.value })} />
+                        {l.type !== "header" && (
+                          <input className={input} inputMode="url" autoCapitalize="none"
+                            placeholder={l.type === "embed" ? "ลิงก์ YouTube / Spotify / Google Maps" : "https://…"}
+                            value={l.url} onChange={(e) => setLink(i, { url: e.target.value })} />
+                        )}
+                        {l.type === "embed" && l.url && (
+                          <p className={`text-xs ${emb ? "text-teal-700" : "text-red-600"}`}>
+                            {emb ? "✓ ฝังได้" : "ยังไม่รองรับลิงก์นี้ (รองรับ YouTube, Spotify, Google Maps ที่เป็นลิงก์ค้นหาหรือ embed)"}
+                          </p>
+                        )}
+                        {l.type !== "header" && (
+                          <details open={hasOpts} className="group rounded-xl border border-line px-3 py-2 text-sm">
+                            <summary className="cursor-pointer text-muted select-none">ตัวเลือกเพิ่มเติม (ตั้งเวลา{l.type === "link" ? " · ปักหมุด · รูป" : ""})</summary>
+                            <div className="mt-3 space-y-3">
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <label className="text-xs text-muted">เริ่มแสดง
+                                  <input type="datetime-local" className={`${input} mt-1`} value={l.startAt ?? ""}
+                                    onChange={(e) => setLink(i, { startAt: e.target.value || undefined })} />
+                                </label>
+                                <label className="text-xs text-muted">หยุดแสดง
+                                  <input type="datetime-local" className={`${input} mt-1`} value={l.endAt ?? ""}
+                                    onChange={(e) => setLink(i, { endAt: e.target.value || undefined })} />
+                                </label>
+                              </div>
+                              {l.type === "link" && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <button onClick={() => setLink(i, { featured: !l.featured })}
+                                    className={`flex h-10 items-center gap-2 rounded-xl border px-3 ${l.featured ? "border-gold bg-gold/10 text-plum-deep" : "border-line"}`}>
+                                    {l.featured ? <FaStar className="text-gold" /> : <FaRegStar />} ปักหมุดไว้บนสุด
+                                  </button>
+                                  <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line px-3">
+                                    {l.image
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      ? <img src={l.image} alt="" className="h-6 w-6 rounded object-cover" />
+                                      : null}
+                                    {l.image ? "เปลี่ยนรูป" : "เพิ่มรูปหน้าปุ่ม"}
+                                    <input type="file" accept="image/*" hidden
+                                      onChange={async (e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) setLink(i, { image: await resizeImage(f, 80, true) });
+                                        e.target.value = "";
+                                      }} />
+                                  </label>
+                                  {l.image && (
+                                    <button onClick={() => setLink(i, { image: undefined })} className="text-xs text-muted underline">ลบรูป</button>
+                                  )}
+                                </div>
+                              )}
+                              <p className="text-[11px] text-muted">เวลาตามเขตเวลาไทย · ปล่อยว่างถ้าไม่ต้องการจำกัด</p>
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    </div>
+                    <div className="mt-2.5 flex items-center border-t border-line pt-2.5">
+                      <p className="mr-auto text-xs text-muted">
+                        {l.type === "link" ? `คลิก ${(clicksOf[l.id] ?? 0).toLocaleString()} ครั้ง (90 วัน)` : ""}
+                      </p>
+                      <label className="relative mr-1 inline-flex h-10 w-12 cursor-pointer items-center justify-center" title="เปิด/ปิดการแสดง">
+                        <input type="checkbox" checked={l.active} onChange={(e) => setLink(i, { active: e.target.checked })} className="peer sr-only" />
+                        <span className="h-6 w-11 rounded-full bg-line transition peer-checked:bg-plum after:absolute after:top-1/2 after:left-[0.2rem] after:h-5 after:w-5 after:-translate-y-1/2 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+                      </label>
+                      <button title="เลื่อนขึ้น" onClick={() => patch({ links: move(data.links, i, i - 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowUp className="mx-auto" /></button>
+                      <button title="เลื่อนลง" onClick={() => patch({ links: move(data.links, i, i + 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowDown className="mx-auto" /></button>
+                      <button title="ลบ" onClick={() => confirm(`ลบ "${l.title || "รายการนี้"}" ?`) && patch({ links: data.links.filter((_, k) => k !== i) })} className="h-10 w-10 text-red-400 active:text-red-600"><FaTrash className="mx-auto" /></button>
                     </div>
                   </div>
-                  <div className="mt-2.5 flex items-center border-t border-line pt-2.5">
-                    <p className="mr-auto text-xs text-muted">คลิก {(clicks[l.id] ?? 0).toLocaleString()} ครั้ง</p>
-                    <label className="relative mr-1 inline-flex h-10 w-12 cursor-pointer items-center justify-center" title="เปิด/ปิดการแสดง">
-                      <input type="checkbox" checked={l.active} onChange={(e) => setLink(i, { active: e.target.checked })} className="peer sr-only" />
-                      <span className="h-6 w-11 rounded-full bg-line transition peer-checked:bg-plum after:absolute after:top-1/2 after:left-[0.2rem] after:h-5 after:w-5 after:-translate-y-1/2 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
-                    </label>
-                    <button title="เลื่อนขึ้น" onClick={() => patch({ links: move(data.links, i, i - 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowUp className="mx-auto" /></button>
-                    <button title="เลื่อนลง" onClick={() => patch({ links: move(data.links, i, i + 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowDown className="mx-auto" /></button>
-                    <button title="ลบ" onClick={() => confirm(`ลบ "${l.title || "ลิงก์นี้"}" ?`) && patch({ links: data.links.filter((_, k) => k !== i) })} className="h-10 w-10 text-red-400 active:text-red-600"><FaTrash className="mx-auto" /></button>
-                  </div>
-                </div>
-              ))}
-              {data.links.length === 0 && <p className="py-10 text-center text-muted">ยังไม่มีลิงก์ กด "เพิ่มลิงก์" เพื่อเริ่ม</p>}
+                );
+              })}
+              {data.links.length === 0 && <p className="py-10 text-center text-muted">ยังไม่มีรายการ กด "ลิงก์" เพื่อเริ่ม</p>}
             </div>
           )}
 
@@ -188,7 +285,7 @@ export default function AdminApp({
                 <p className="text-sm text-muted">ไอคอนโซเชียลที่แสดงใต้ชื่อ</p>
                 <button
                   onClick={() => patch({ socials: [...data.socials, { id: uid(), platform: "facebook", url: "" }] })}
-                  className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-plum-deep hover:bg-gold-soft"
+                  className="flex h-10 items-center gap-2 rounded-xl bg-gold px-4 text-sm font-medium text-plum-deep active:scale-95"
                 >
                   <FaPlus /> เพิ่มช่องทาง
                 </button>
@@ -199,11 +296,11 @@ export default function AdminApp({
                   <select className={`${input} !w-auto min-w-0 flex-1 sm:!w-36 sm:flex-none`} value={s.platform} onChange={(e) => setSocial(i, { platform: e.target.value })}>
                     {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                   </select>
-                  <input className={`${input} !w-full order-last sm:order-none sm:!w-auto sm:flex-1`}
+                  <input className={`${input} order-last !w-full sm:order-none sm:!w-auto sm:flex-1`}
                     placeholder={s.platform === "email" ? "mailto:name@camt.info" : s.platform === "phone" ? "tel:0812345678" : "https://…"}
                     value={s.url} onChange={(e) => setSocial(i, { url: e.target.value })} />
-                  <button onClick={() => patch({ socials: move(data.socials, i, i - 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowUp /></button>
-                  <button onClick={() => patch({ socials: move(data.socials, i, i + 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowDown /></button>
+                  <button onClick={() => patch({ socials: move(data.socials, i, i - 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowUp className="mx-auto" /></button>
+                  <button onClick={() => patch({ socials: move(data.socials, i, i + 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowDown className="mx-auto" /></button>
                   <button onClick={() => patch({ socials: data.socials.filter((_, k) => k !== i) })} className="h-10 w-10 text-red-400 hover:text-red-600"><FaTrash className="mx-auto" /></button>
                 </div>
               ))}
@@ -212,16 +309,21 @@ export default function AdminApp({
           )}
 
           {tab === "profile" && (
-            <div className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
+            <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
               <div className="flex items-center gap-4">
                 {data.profile.avatar
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={data.profile.avatar} alt="" className="h-20 w-20 rounded-full bg-canvas object-contain" />
                   : <div className="h-20 w-20 rounded-full bg-canvas" />}
                 <div className="space-x-2">
-                  <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:bg-canvas">
+                  <label className="cursor-pointer rounded-xl border border-line px-3 py-2.5 text-sm hover:bg-canvas">
                     เปลี่ยนรูป
-                    <input type="file" accept="image/*" hidden onChange={(e) => pickAvatar(e.target.files?.[0])} />
+                    <input type="file" accept="image/*" hidden
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) patch({ profile: { ...data.profile, avatar: await resizeImage(f, 256, false) } });
+                        e.target.value = "";
+                      }} />
                   </label>
                   <button onClick={() => patch({ profile: { ...data.profile, avatar: "/logo.png" } })} className="text-sm text-muted hover:underline">ใช้โลโก้ CAMT</button>
                 </div>
@@ -236,13 +338,13 @@ export default function AdminApp({
           )}
 
           {tab === "design" && (
-            <div className="space-y-5 rounded-xl bg-white p-5 shadow-sm">
+            <div className="space-y-5 rounded-2xl bg-white p-5 shadow-sm">
               <div>
                 <p className="mb-2 text-sm font-medium">ธีมสำเร็จรูป</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {Object.entries(PRESETS).map(([name, t]) => (
                     <button key={name} onClick={() => patch({ theme: t })}
-                      className="overflow-hidden rounded-lg border border-line text-xs transition hover:ring-2 hover:ring-plum-soft">
+                      className="overflow-hidden rounded-xl border border-line text-xs transition hover:ring-2 hover:ring-plum-soft">
                       <div className="h-10" style={{ background: `linear-gradient(160deg, ${t.bg1}, ${t.bg2})` }}>
                         <div className="mx-auto mt-3 h-3 w-3/4 rounded-full" style={t.style === "outline" ? { border: `2px solid ${t.button}` } : { background: t.button }} />
                       </div>
@@ -254,7 +356,7 @@ export default function AdminApp({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {([["bg1", "พื้นหลัง (เริ่ม)"], ["bg2", "พื้นหลัง (จบ)"], ["text", "สีตัวอักษร"], ["button", "สีปุ่ม"], ["buttonText", "สีตัวอักษรปุ่ม"]] as const).map(([k, label]) => (
                   <label key={k} className="flex items-center gap-2 text-sm">
-                    <input type="color" value={data.theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-9 w-9 cursor-pointer rounded border border-line" />
+                    <input type="color" value={data.theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-10 w-10 cursor-pointer rounded border border-line" />
                     {label}
                   </label>
                 ))}
@@ -262,13 +364,15 @@ export default function AdminApp({
               <div className="flex gap-2 text-sm">
                 {(["solid", "outline"] as const).map((s) => (
                   <button key={s} onClick={() => setTheme({ style: s })}
-                    className={`rounded-lg border px-4 py-2 ${data.theme.style === s ? "border-plum bg-plum text-white" : "border-line"}`}>
+                    className={`h-10 rounded-xl border px-4 ${data.theme.style === s ? "border-plum bg-plum text-white" : "border-line"}`}>
                     {s === "solid" ? "ปุ่มทึบ" : "ปุ่มเส้นขอบ"}
                   </button>
                 ))}
               </div>
             </div>
           )}
+
+          {tab === "stats" && <StatsPanel stats={stats} links={data.links} />}
         </section>
 
         <aside className="hidden lg:block">

@@ -1,4 +1,18 @@
-export type LinkItem = { id: string; title: string; url: string; active: boolean };
+export type LinkType = "link" | "header" | "embed";
+export type LinkItem = {
+  id: string;
+  type: LinkType;
+  title: string;
+  url: string;
+  active: boolean;
+  /** เวลาเริ่ม/สิ้นสุดแสดงผล รูปแบบ "YYYY-MM-DDTHH:mm" (เวลาไทย) */
+  startAt?: string;
+  endAt?: string;
+  /** ปักหมุดไว้บนสุดและเน้นสี */
+  featured?: boolean;
+  /** รูปเล็กหน้าปุ่ม (data URL หรือ https) */
+  image?: string;
+};
 export type Social = { id: string; platform: string; url: string };
 export type Profile = { name: string; bio: string; avatar: string };
 export type Theme = {
@@ -15,7 +29,8 @@ export type SiteData = {
   links: LinkItem[];
   socials: Social[];
 };
-export type Clicks = Record<string, number>;
+/** สถิติรายวัน: key = "view" หรือ id ของลิงก์ */
+export type StatRow = { day: string; key: string; count: number };
 
 export const PRESETS: Record<string, Theme> = {
   "CAMT ม่วง": { bg1: "#2C1842", bg2: "#6B4A8C", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#2C1842", style: "solid" },
@@ -31,8 +46,6 @@ export const DEFAULT_SITE: SiteData = {
     avatar: "/logo.png",
   },
   theme: PRESETS["CAMT ม่วง"],
-  links: [
-    { id: "l1", title: "เว็บไซต์ CAMT", url: "https://www.camt.cmu.ac.th", active: true },
-  ],
+  links: [{ id: "l1", type: "link", title: "เว็บไซต์ CAMT", url: "https://www.camt.cmu.ac.th", active: true }],
   socials: [],
 };

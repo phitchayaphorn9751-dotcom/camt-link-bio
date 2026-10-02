@@ -1,11 +1,21 @@
-import { FaChevronRight } from "react-icons/fa6";
-import type { SiteData } from "@/lib/types";
+import { FaChevronRight, FaStar } from "react-icons/fa6";
+import { embedSrc, isLive } from "@/lib/linkutils";
+import type { LinkItem, SiteData } from "@/lib/types";
 import { PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
 export default function LinkPage({ data, preview = false }: { data: SiteData; preview?: boolean }) {
   const { profile, theme, links, socials } = data;
-  const visible = links.filter((l) => l.active && l.title && l.url);
+  const now = Date.now();
+  const shown = links.filter((l) => {
+    if (!isLive(l, now)) return false;
+    if (l.type === "header") return !!l.title;
+    if (l.type === "embed") return !!embedSrc(l.url);
+    return !!l.title && !!l.url;
+  });
+  // ลิงก์ที่ปักหมุดขึ้นไปอยู่บนสุด (คงลำดับเดิมในกลุ่มเดียวกัน)
+  const pinned = (l: LinkItem) => l.type === "link" && l.featured;
+  const ordered = [...shown.filter(pinned), ...shown.filter((l) => !pinned(l))];
   const socialsOk = socials.filter((s) => s.url);
   const outline = theme.style === "outline";
 
@@ -16,7 +26,6 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
       }`}
       style={{ background: `linear-gradient(165deg, ${theme.bg1}, ${theme.bg2})`, color: theme.text }}
     >
-      {/* แสงฟุ้งตกแต่งพื้นหลัง */}
       <div aria-hidden className="pointer-events-none absolute -top-24 -right-20 -z-10 h-72 w-72 rounded-full opacity-25 blur-3xl" style={{ background: theme.button }} />
       <div aria-hidden className="pointer-events-none absolute top-1/2 -left-28 -z-10 h-64 w-64 rounded-full opacity-15 blur-3xl" style={{ background: theme.button }} />
 
@@ -54,24 +63,62 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
         )}
 
         <div className="mt-8 flex w-full flex-col gap-3.5">
-          {visible.map((l, i) => (
-            <a
-              key={l.id}
-              href={preview ? undefined : `/go/${l.id}`}
-              rel="noopener noreferrer"
-              className="animate-rise group relative flex min-h-[58px] items-center justify-center rounded-2xl px-12 py-3.5 text-center text-[16px] leading-snug font-medium shadow-lg shadow-black/15 transition active:scale-[0.97]"
-              style={{
-                animationDelay: `${220 + i * 60}ms`,
-                ...(outline
-                  ? { border: `2px solid ${theme.button}`, color: theme.buttonText }
-                  : { background: theme.button, color: theme.buttonText }),
-              }}
-            >
-              {l.title}
-              <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />
-            </a>
-          ))}
-          {visible.length === 0 && <p className="text-center text-sm opacity-60">ยังไม่มีลิงก์</p>}
+          {ordered.map((l, i) => {
+            const delay = { animationDelay: `${220 + i * 60}ms` };
+            if (l.type === "header") {
+              return (
+                <h2 key={l.id} className="animate-rise mt-3 text-center text-sm font-semibold tracking-wide uppercase opacity-80" style={delay}>
+                  {l.title}
+                </h2>
+              );
+            }
+            if (l.type === "embed") {
+              const e = embedSrc(l.url)!;
+              return (
+                <div
+                  key={l.id}
+                  className="animate-rise w-full overflow-hidden rounded-2xl bg-black/20 shadow-lg shadow-black/15"
+                  style={{ ...delay, aspectRatio: e.ratio, height: e.height }}
+                >
+                  <iframe
+                    src={e.src}
+                    title={l.title || "embed"}
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              );
+            }
+            const star = l.featured;
+            return (
+              <a
+                key={l.id}
+                href={preview ? undefined : `/go/${l.id}`}
+                rel="noopener noreferrer"
+                className="animate-rise group relative flex min-h-[58px] items-center justify-center rounded-2xl py-3.5 pr-12 pl-14 text-center text-[16px] leading-snug font-medium shadow-lg shadow-black/15 transition active:scale-[0.97]"
+                style={{
+                  ...delay,
+                  ...(outline
+                    ? { border: `2px solid ${theme.button}`, color: theme.buttonText }
+                    : { background: theme.button, color: theme.buttonText }),
+                  ...(star ? { boxShadow: `0 0 0 3px #C9A22799, 0 10px 24px -8px #C9A227` } : null),
+                }}
+              >
+                {l.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={l.image} alt="" className="absolute left-2.5 h-10 w-10 rounded-xl object-cover" />
+                ) : star ? (
+                  <FaStar className="absolute left-5 text-sm text-[#C9A227]" />
+                ) : null}
+                {l.title}
+                <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />
+              </a>
+            );
+          })}
+          {ordered.length === 0 && <p className="text-center text-sm opacity-60">ยังไม่มีลิงก์</p>}
         </div>
       </div>
       <p className="mt-12 text-xs tracking-wide opacity-50">CAMT · Chiang Mai University</p>

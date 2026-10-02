@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/auth";
 import { sanitizeSite } from "@/lib/sanitize";
-import { getClicks, getSite, saveSite } from "@/lib/store";
+import { getSite, getStats, saveSite } from "@/lib/store";
 
 async function guard() {
   const a = await getAdmin();
@@ -12,7 +12,7 @@ async function guard() {
 export async function GET() {
   const denied = await guard();
   if (denied) return denied;
-  return NextResponse.json({ site: await getSite(), clicks: await getClicks() });
+  return NextResponse.json({ site: await getSite(), stats: await getStats() });
 }
 
 export async function PUT(req: Request) {
