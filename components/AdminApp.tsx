@@ -1,11 +1,12 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
-  FaLink, FaUser, FaEye, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
+  FaLink, FaUser, FaEye, FaUserShield, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
+import AdminsPanel from "./AdminsPanel";
 import ConfirmDialog, { type ConfirmState } from "./ConfirmDialog";
 import LinkPage from "./LinkPage";
 import SharePanel from "./SharePanel";
@@ -15,11 +16,12 @@ import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
 import { BG_DIM, BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
-type Tab = "links" | "profile" | "stats";
+type Tab = "links" | "profile" | "stats" | "admins";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
   { id: "links", label: "ลิงก์", Icon: FaLink },
   { id: "profile", label: "โปรไฟล์และสไตล์", Icon: FaUser },
   { id: "stats", label: "สถิติ", Icon: FaChartColumn },
+  { id: "admins", label: "ผู้ดูแล", Icon: FaUserShield },
 ];
 
 const uid = () => crypto.randomUUID().slice(0, 8);
@@ -60,6 +62,66 @@ function resizeImage(file: File, size: number, square: boolean, jpeg = false, ma
   });
 }
 
+/** ตัดรูปให้พอดีสัดส่วน w:h (ครอปตรงกลาง) แล้วบีบเป็น JPEG */
+function resizeCover(file: File, w: number, h: number, maxChars: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const k = Math.max(w / img.width, h / img.height);
+      const sw = w / k, sh = h / k;
+      c.getContext("2d")!.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      let q = 0.85;
+      let out = c.toDataURL("image/jpeg", q);
+      while (out.length > maxChars && q > 0.4) out = c.toDataURL("image/jpeg", (q -= 0.08));
+      resolve(out);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/** วาดการ์ดแชร์ 1200×630 ด้วยเบราว์เซอร์ (จัดวางภาษาไทยถูกต้อง) */
+async function makeShareImage(d: SiteData): Promise<string> {
+  const W = 1200, H = 630;
+  const fam = getComputedStyle(document.body).fontFamily;
+  await Promise.all([document.fonts.load(`700 84px ${fam}`, "กขคAa"), document.fonts.load(`400 38px ${fam}`, "กขคAa")]);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, W * 0.45, H * 1.2);
+  grad.addColorStop(0, d.theme.bg1); grad.addColorStop(1, d.theme.bg2);
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+  const avatar = d.profile.avatar;
+  if (avatar) {
+    const img = await new Promise<HTMLImageElement | null>((res) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = avatar; });
+    if (img) {
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(W / 2, 175, 110, 0, Math.PI * 2); g.fill();
+      const k = Math.min(160 / img.width, 160 / img.height);
+      g.drawImage(img, W / 2 - (img.width * k) / 2, 175 - (img.height * k) / 2, img.width * k, img.height * k);
+    }
+  }
+  g.fillStyle = d.theme.text; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.font = `700 84px ${fam}`; g.fillText(d.profile.name, W / 2, 400, 1040);
+  g.globalAlpha = 0.85; g.font = `400 38px ${fam}`;
+  // ตัดบรรทัดตามคำ (ภาษาไทยไม่มีช่องว่าง ใช้ Intl.Segmenter ถ้ามี)
+  const seg = typeof Intl !== "undefined" && "Segmenter" in Intl ? [...new Intl.Segmenter("th", { granularity: "word" }).segment(d.profile.bio)].map((x) => x.segment) : [...d.profile.bio];
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of seg) {
+    if (g.measureText(cur + w).width > 980 && cur) { lines.push(cur.trim()); cur = w; } else cur += w;
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  lines.slice(0, 3).forEach((ln, i) => g.fillText(ln, W / 2, 468 + i * 56, 1040));
+
+  let q = 0.88, out = c.toDataURL("image/jpeg", q);
+  while (out.length > 380_000 && q > 0.4) out = c.toDataURL("image/jpeg", (q -= 0.08));
+  return out;
+}
+
 const STATUS_LABEL = { live: "", pending: "รอเวลาแสดง", expired: "หมดเวลาแล้ว" } as const;
 
 export default function AdminApp({
@@ -73,6 +135,11 @@ export default function AdminApp({
   const [showPreview, setShowPreview] = useState(false);
   const dragFrom = useRef<number | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
+
+  const notify = useCallback((ok: boolean, text: string) => {
+    setMsg({ ok, text });
+    setTimeout(() => setMsg(null), 3500);
+  }, []);
 
   const dirty = useMemo(() => JSON.stringify(data) !== saved, [data, saved]);
   const patch = (p: Partial<SiteData>) => setData((d) => ({ ...d, ...p }));
@@ -171,7 +238,7 @@ export default function AdminApp({
 
       <div className="mx-auto grid max-w-6xl gap-6 p-4 pb-28 lg:grid-cols-[1fr_340px] lg:pb-4">
         <section>
-          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
+          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -355,7 +422,7 @@ export default function AdminApp({
               <h2 className="font-display text-base font-bold text-plum-deep">ตัวอักษรและขนาด</h2>
               <div>
                 <p className="mb-2 text-sm">ฟอนต์</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <button onClick={() => setTheme({ font: undefined })}
                     className={`h-12 rounded-xl border px-3 text-left text-sm ${!data.theme.font ? "border-plum bg-plum/5" : "border-line"}`}>
                     ค่าเริ่มต้น<span className="block text-[11px] text-muted">Bai Jamjuree + Anuphan</span>
@@ -368,7 +435,7 @@ export default function AdminApp({
                   ))}
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-4">
                 {([
                   ["nameSize", "ขนาดชื่อ", NAME_SIZE],
                   ["bioSize", "ขนาดคำอธิบาย", BIO_SIZE],
@@ -405,6 +472,45 @@ export default function AdminApp({
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+            <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+              <h2 className="font-display text-base font-bold text-plum-deep">ตัวอย่างเวลาแชร์ลิงก์</h2>
+              <p className="text-xs text-muted">สิ่งที่แสดงเมื่อส่งลิงก์ใน LINE, Facebook หรือค้นหาใน Google เว้นว่างเพื่อใช้ค่าอัตโนมัติจากชื่อ/คำอธิบาย/ธีม</p>
+              <label className="block text-sm">ชื่อเรื่อง
+                <input className={`${input} mt-1`} placeholder={`${data.profile.name} · Link Bio`} value={data.seo?.title ?? ""}
+                  onChange={(e) => patch({ seo: { ...data.seo, title: e.target.value } })} />
+              </label>
+              <label className="block text-sm">คำอธิบาย
+                <textarea rows={2} className={`${input} mt-1`} placeholder={data.profile.bio} value={data.seo?.description ?? ""}
+                  onChange={(e) => patch({ seo: { ...data.seo, description: e.target.value } })} />
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm active:scale-95">
+                  {data.seo?.image ? "เปลี่ยนรูปตัวอย่าง" : "อัปโหลดรูปตัวอย่าง (ไม่บังคับ)"}
+                  <input type="file" accept="image/*" hidden
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) patch({ seo: { ...data.seo, image: await resizeCover(f, 1200, 630, 380_000) } });
+                      e.target.value = "";
+                    }} />
+                </label>
+                <button type="button" onClick={async () => patch({ seo: { ...data.seo, image: await makeShareImage(data) } })}
+                  className="h-11 rounded-xl border border-line px-4 text-sm active:scale-95">สร้างรูปจากธีมนี้</button>
+                {data.seo?.image && <button onClick={() => patch({ seo: { ...data.seo, image: undefined } })} className="text-xs text-muted underline">ลบ ใช้รูปอัตโนมัติ</button>}
+              </div>
+              <div className="overflow-hidden rounded-xl border border-line text-left">
+                <div className="flex aspect-[1200/630] items-center justify-center text-center text-sm font-bold"
+                  style={data.seo?.image
+                    ? { backgroundImage: `url("${data.seo.image}")`, backgroundSize: "cover" }
+                    : { background: `linear-gradient(165deg, ${data.theme.bg1}, ${data.theme.bg2})`, color: data.theme.text }}>
+                  {!data.seo?.image && data.profile.name}
+                </div>
+                <div className="bg-canvas px-3 py-2">
+                  <p className="text-[11px] text-muted">{typeof location !== "undefined" ? location.host : ""}</p>
+                  <p className="truncate text-sm font-medium">{data.seo?.title || `${data.profile.name} · Link Bio`}</p>
+                  <p className="line-clamp-2 text-xs text-muted">{data.seo?.description || data.profile.bio}</p>
+                </div>
               </div>
             </div>
             <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
@@ -445,6 +551,7 @@ export default function AdminApp({
           )}
 
           {tab === "stats" && <StatsPanel stats={stats} links={data.links} />}
+          {tab === "admins" && <AdminsPanel ask={setConfirm} notify={notify} />}
         </section>
 
         <aside className="hidden lg:block">

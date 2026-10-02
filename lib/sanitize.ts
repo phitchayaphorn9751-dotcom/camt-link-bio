@@ -50,6 +50,11 @@ export function sanitizeSite(input: unknown): SiteData {
       uppercase: t.uppercase === true,
       avatarWhite: t.avatarWhite === true,
     },
+    seo: {
+      title: str(i.seo?.title, 80) || undefined,
+      description: str(i.seo?.description, 200) || undefined,
+      image: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(i.seo?.image, 400_000)) ? str(i.seo?.image, 400_000) : undefined,
+    },
     links: (Array.isArray(i.links) ? i.links : []).slice(0, 200).map((l: Partial<LinkItem>): LinkItem => {
       const type: LinkType = l.type === "header" || l.type === "embed" ? l.type : "link";
       const img = str(l.image, 60_000);

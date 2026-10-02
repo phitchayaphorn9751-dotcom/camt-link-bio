@@ -11,7 +11,12 @@ const notosans = Noto_Sans_Thai({ subsets: ["thai", "latin"], preload: false, di
 const mitr = Mitr({ subsets: ["thai", "latin"], preload: false, display: "swap", weight: ["400", "500", "600"], variable: "--font-mitr" });
 const sarabun = Sarabun({ subsets: ["thai", "latin"], preload: false, display: "swap", weight: ["400", "500", "600", "700"], variable: "--font-sarabun" });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3100");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "CAMT CMU · Link Bio",
   description: "ลิงก์ทั้งหมดของวิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
 };

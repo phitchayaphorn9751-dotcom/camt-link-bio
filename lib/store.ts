@@ -12,7 +12,7 @@ const db = () => createClient(url!, serviceKey!, { auth: { persistSession: false
 
 // โหมดพัฒนา (ไม่มี Supabase): เก็บเป็นไฟล์ใน .data/
 const FILE = path.join(process.cwd(), ".data", "store.json");
-type FileShape = { site: SiteData; stats: Record<string, Record<string, number>> };
+type FileShape = { site: SiteData; stats: Record<string, Record<string, number>>; admins?: string[] };
 
 async function readFile(): Promise<FileShape> {
   try {
@@ -94,4 +94,31 @@ export async function addStat(key: string) {
     // การนับสถิติล้มเหลวต้องไม่ทำให้ผู้ใช้เข้าลิงก์ไม่ได้
     console.error("addStat", e);
   }
+}
+
+/** รายชื่ออีเมลแอดมินที่เพิ่มผ่านหน้า admin (เก็บแยกจากข้อมูลหน้าเว็บ เพื่อไม่ให้ถูกเปิดเผย) */
+export async function getAdminEmails(): Promise<string[]> {
+  if (hasSupabase) {
+    const { data } = await db().from("site").select("data").eq("id", 2).maybeSingle();
+    return Array.isArray(data?.data?.admins) ? (data!.data.admins as string[]) : [];
+  }
+  return (await readFile()).admins ?? [];
+}
+
+export async function saveAdminEmails(admins: string[]) {
+  if (hasSupabase) {
+    const { error } = await db().from("site").upsert({ id: 2, data: { admins }, updated_at: new Date().toISOString() });
+    if (error) throw new Error(error.message);
+    return;
+  }
+  if (process.env.NODE_ENV === "production") throw new Error("ยังไม่ได้ตั้งค่า Supabase");
+  const f = await readFile();
+  await writeFile({ ...f, admins });
+}
+
+/** ใช้กับ cron: อ่านฐานข้อมูลเบา ๆ เพื่อไม่ให้โปรเจกต์ Supabase ถูก pause */
+export async function ping(): Promise<boolean> {
+  if (!hasSupabase) return true;
+  const { error } = await db().from("site").select("id").limit(1);
+  return !error;
 }

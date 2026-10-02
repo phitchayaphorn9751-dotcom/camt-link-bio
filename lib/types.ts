@@ -66,10 +66,13 @@ export const LINK_SIZE = { min: 13, max: 22, def: 16 };
 
 export const NAME_SIZE = { min: 20, max: 44, def: 27 };
 export const BIO_SIZE = { min: 12, max: 22, def: 15 };
+/** ข้อมูลตัวอย่างเวลาแชร์ลิงก์ (LINE / Facebook / Google) */
+export type Seo = { title?: string; description?: string; image?: string };
 export type SiteData = {
   profile: Profile;
   theme: Theme;
   links: LinkItem[];
+  seo?: Seo;
 };
 /** สถิติรายวัน: key = "view" หรือ id ของลิงก์ */
 export type StatRow = { day: string; key: string; count: number };
