@@ -1,11 +1,12 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
+import { buttonCss, themeBackground } from "@/lib/theme";
 import type { LinkItem, SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
 export default function LinkPage({ data, preview = false }: { data: SiteData; preview?: boolean }) {
-  const { profile, theme, links, socials } = data;
+  const { profile, theme, links } = data;
   const now = Date.now();
   const shown = links.filter((l) => {
     if (!isLive(l, now)) return false;
@@ -16,19 +17,14 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
   // ลิงก์ที่ปักหมุดขึ้นไปอยู่บนสุด (คงลำดับเดิมในกลุ่มเดียวกัน)
   const pinned = (l: LinkItem) => l.type === "link" && l.featured;
   const ordered = [...shown.filter(pinned), ...shown.filter((l) => !pinned(l))];
-  const socialsOk = socials.filter((s) => s.url);
-  const outline = theme.style === "outline";
 
   return (
     <div
       className={`relative isolate flex flex-col items-center overflow-hidden px-5 ${
         preview ? "min-h-full py-9" : "min-h-dvh pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]"
       }`}
-      style={{ background: `linear-gradient(165deg, ${theme.bg1}, ${theme.bg2})`, color: theme.text }}
+      style={{ background: themeBackground(theme), color: theme.text }}
     >
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-20 -z-10 h-72 w-72 rounded-full opacity-25 blur-3xl" style={{ background: theme.button }} />
-      <div aria-hidden className="pointer-events-none absolute top-1/2 -left-28 -z-10 h-64 w-64 rounded-full opacity-15 blur-3xl" style={{ background: theme.button }} />
-
       <div className="flex w-full max-w-md flex-1 flex-col items-center">
         {profile.avatar && (
           <div className="animate-rise rounded-full p-1" style={{ background: theme.avatarWhite ? "transparent" : `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
@@ -45,26 +41,9 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
           </p>
         )}
 
-        {socialsOk.length > 0 && (
-          <div className="animate-rise mt-6 flex flex-wrap justify-center gap-3" style={{ animationDelay: "160ms" }}>
-            {socialsOk.map((s) => (
-              <a
-                key={s.id}
-                href={preview ? undefined : s.url}
-                rel="noopener noreferrer"
-                aria-label={PLATFORMS[s.platform]?.label ?? s.platform}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-xl ring-1 ring-white/20 backdrop-blur-sm transition active:scale-90"
-                style={outline || theme.text !== "#FFFFFF" ? { background: "transparent", boxShadow: `inset 0 0 0 1.5px ${theme.text}40` } : undefined}
-              >
-                <SocialIcon platform={s.platform} />
-              </a>
-            ))}
-          </div>
-        )}
-
         <div className="mt-8 flex w-full flex-col gap-3.5">
           {ordered.map((l, i) => {
-            const delay = { animationDelay: `${220 + i * 60}ms` };
+            const delay = { animationDelay: `${160 + i * 60}ms` };
             if (l.type === "header") {
               return (
                 <h2 key={l.id} className="animate-rise mt-3 text-center text-sm font-semibold tracking-wide uppercase opacity-80" style={delay}>
@@ -92,20 +71,15 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                 </div>
               );
             }
-            const star = l.featured;
+            const star = !!l.featured;
+            const css = buttonCss(theme, star);
             return (
               <a
                 key={l.id}
                 href={preview ? undefined : `/go/${l.id}`}
                 rel="noopener noreferrer"
-                className="animate-rise group relative flex min-h-[58px] items-center justify-center rounded-2xl py-3.5 pr-12 pl-14 text-center text-[16px] leading-snug font-medium shadow-lg shadow-black/15 transition active:scale-[0.97]"
-                style={{
-                  ...delay,
-                  ...(outline
-                    ? { border: `2px solid ${theme.button}`, color: theme.buttonText }
-                    : { background: theme.button, color: theme.buttonText }),
-                  ...(star ? { boxShadow: `0 0 0 3px #C9A22799, 0 10px 24px -8px #C9A227` } : null),
-                }}
+                className={`animate-rise group relative flex min-h-[58px] items-center justify-center py-3.5 pr-12 pl-14 text-center text-[16px] leading-snug font-medium transition active:scale-[0.97] ${css.className}`}
+                style={{ ...delay, ...css.style }}
               >
                 {l.image ? (
                   // eslint-disable-next-line @next/next/no-img-element

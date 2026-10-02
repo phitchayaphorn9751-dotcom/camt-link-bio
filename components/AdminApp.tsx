@@ -3,22 +3,21 @@ import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import {
   FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
-  FaLink, FaShareNodes, FaUser, FaPalette, FaEye, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
+  FaLink, FaUser, FaEye, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import LinkPage from "./LinkPage";
 import SharePanel from "./SharePanel";
 import { PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
+import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
-import { LinkItem, LinkType, PRESETS, SiteData, Social, StatRow, Theme } from "@/lib/types";
+import { LinkItem, LinkType, SiteData, StatRow } from "@/lib/types";
 
-type Tab = "links" | "socials" | "profile" | "design" | "stats";
+type Tab = "links" | "profile" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
   { id: "links", label: "ลิงก์", Icon: FaLink },
-  { id: "socials", label: "โซเชียล", Icon: FaShareNodes },
-  { id: "profile", label: "โปรไฟล์", Icon: FaUser },
-  { id: "design", label: "ดีไซน์", Icon: FaPalette },
+  { id: "profile", label: "โปรไฟล์และสไตล์", Icon: FaUser },
   { id: "stats", label: "สถิติ", Icon: FaChartColumn },
 ];
 
@@ -101,9 +100,6 @@ export default function AdminApp({
 
   const setLink = (i: number, p: Partial<LinkItem>) =>
     patch({ links: data.links.map((l, k) => (k === i ? { ...l, ...p } : l)) });
-  const setSocial = (i: number, p: Partial<Social>) =>
-    patch({ socials: data.socials.map((s, k) => (k === i ? { ...s, ...p } : s)) });
-  const setTheme = (p: Partial<Theme>) => patch({ theme: { ...data.theme, ...p } });
   const addItem = (type: LinkType) =>
     patch({ links: [{ id: uid(), type, title: "", url: "", active: true }, ...data.links] });
 
@@ -143,7 +139,7 @@ export default function AdminApp({
 
       <div className="mx-auto grid max-w-6xl gap-6 p-4 pb-28 lg:grid-cols-[1fr_340px] lg:pb-4">
         <section>
-          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
+          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:static lg:mb-4 lg:flex lg:gap-1 lg:rounded-xl lg:border-0 lg:bg-white lg:p-1 lg:shadow-sm">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -290,36 +286,8 @@ export default function AdminApp({
             </div>
           )}
 
-          {tab === "socials" && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted">ไอคอนโซเชียลที่แสดงใต้ชื่อ</p>
-                <button
-                  onClick={() => patch({ socials: [...data.socials, { id: uid(), platform: "facebook", url: "" }] })}
-                  className="flex h-10 items-center gap-2 rounded-xl bg-gold px-4 text-sm font-medium text-plum-deep active:scale-95"
-                >
-                  <FaPlus /> เพิ่มช่องทาง
-                </button>
-              </div>
-              {data.socials.map((s, i) => (
-                <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
-                  <SocialIcon platform={s.platform} className="shrink-0 text-xl text-plum" />
-                  <select className={`${input} !w-auto min-w-0 flex-1 sm:!w-36 sm:flex-none`} value={s.platform} onChange={(e) => setSocial(i, { platform: e.target.value })}>
-                    {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                  <input className={`${input} order-last !w-full sm:order-none sm:!w-auto sm:flex-1`}
-                    placeholder={s.platform === "email" ? "mailto:name@camt.info" : s.platform === "phone" ? "tel:0812345678" : "https://…"}
-                    value={s.url} onChange={(e) => setSocial(i, { url: e.target.value })} />
-                  <button onClick={() => patch({ socials: move(data.socials, i, i - 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowUp className="mx-auto" /></button>
-                  <button onClick={() => patch({ socials: move(data.socials, i, i + 1) })} className="h-10 w-10 text-muted hover:text-ink"><FaArrowDown className="mx-auto" /></button>
-                  <button onClick={() => patch({ socials: data.socials.filter((_, k) => k !== i) })} className="h-10 w-10 text-red-400 hover:text-red-600"><FaTrash className="mx-auto" /></button>
-                </div>
-              ))}
-              {data.socials.length === 0 && <p className="py-10 text-center text-muted">ยังไม่มีช่องทางโซเชียล</p>}
-            </div>
-          )}
-
           {tab === "profile" && (
+            <div className="space-y-5">
             <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
               <div className="flex items-center gap-4">
                 {data.profile.avatar
@@ -346,50 +314,10 @@ export default function AdminApp({
                 <textarea rows={3} className={`${input} mt-1`} value={data.profile.bio} onChange={(e) => patch({ profile: { ...data.profile, bio: e.target.value } })} />
               </label>
             </div>
-          )}
-
-          {tab === "design" && (
-            <div className="space-y-5 rounded-2xl bg-white p-5 shadow-sm">
-              <div>
-                <p className="mb-2 text-sm font-medium">ธีมสำเร็จรูป</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {Object.entries(PRESETS).map(([name, t]) => (
-                    <button key={name} onClick={() => patch({ theme: t })}
-                      className="overflow-hidden rounded-xl border border-line text-xs transition hover:ring-2 hover:ring-plum-soft">
-                      <div className="h-10" style={{ background: `linear-gradient(160deg, ${t.bg1}, ${t.bg2})` }}>
-                        <div className="mx-auto mt-3 h-3 w-3/4 rounded-full" style={t.style === "outline" ? { border: `2px solid ${t.button}` } : { background: t.button }} />
-                      </div>
-                      <div className="p-1.5">{name}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {([["bg1", "พื้นหลัง (เริ่ม)"], ["bg2", "พื้นหลัง (จบ)"], ["text", "สีตัวอักษร"], ["button", "สีปุ่ม"], ["buttonText", "สีตัวอักษรปุ่ม"]] as const).map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-2 text-sm">
-                    <input type="color" value={data.theme[k]} onChange={(e) => setTheme({ [k]: e.target.value })} className="h-10 w-10 cursor-pointer rounded border border-line" />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-2 text-sm">
-                <button onClick={() => setTheme({ uppercase: !data.theme.uppercase })}
-                  className={`h-10 rounded-xl border px-4 ${data.theme.uppercase ? "border-plum bg-plum text-white" : "border-line"}`}>
-                  ตัวพิมพ์ใหญ่บนปุ่ม
-                </button>
-                <button onClick={() => setTheme({ avatarWhite: !data.theme.avatarWhite })}
-                  className={`h-10 rounded-xl border px-4 ${data.theme.avatarWhite ? "border-plum bg-plum text-white" : "border-line"}`}>
-                  โลโก้พื้นขาว
-                </button>
-              </div>
-              <div className="flex gap-2 text-sm">
-                {(["solid", "outline"] as const).map((s) => (
-                  <button key={s} onClick={() => setTheme({ style: s })}
-                    className={`h-10 rounded-xl border px-4 ${data.theme.style === s ? "border-plum bg-plum text-white" : "border-line"}`}>
-                    {s === "solid" ? "ปุ่มทึบ" : "ปุ่มเส้นขอบ"}
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-3">
+              <h2 className="font-display px-1 text-base font-bold text-plum-deep">สไตล์หน้าเว็บ</h2>
+              <ThemePicker theme={data.theme} onChange={(theme) => patch({ theme })} />
+            </div>
             </div>
           )}
 

@@ -1,4 +1,4 @@
-import { LinkItem, LinkType, Profile, SiteData, Social, Theme, DEFAULT_SITE } from "./types";
+import { ButtonStyle, LinkItem, LinkType, Profile, SiteData, Theme, DEFAULT_SITE } from "./types";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const color = (v: unknown, fb: string) =>
@@ -32,7 +32,9 @@ export function sanitizeSite(input: unknown): SiteData {
       text: color(t.text, d.text),
       button: color(t.button, d.button),
       buttonText: color(t.buttonText, d.buttonText),
-      style: t.style === "outline" ? "outline" : "solid",
+      style: (["solid", "outline", "glass", "hard"].includes(t.style as string) ? t.style : "solid") as ButtonStyle,
+      mesh: t.mesh === true,
+      accent: typeof t.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(t.accent) ? t.accent : undefined,
       uppercase: t.uppercase === true,
       avatarWhite: t.avatarWhite === true,
     },
@@ -52,12 +54,5 @@ export function sanitizeSite(input: unknown): SiteData {
         image: type === "link" && (img.startsWith("data:image/") || /^https:\/\//.test(img)) ? img : undefined,
       };
     }),
-    socials: (Array.isArray(i.socials) ? i.socials : []).slice(0, 30).map(
-      (s: Partial<Social>): Social => ({
-        id: str(s.id, 40) || crypto.randomUUID(),
-        platform: str(s.platform, 20),
-        url: safeUrl(str(s.url, 2000)),
-      }),
-    ),
   };
 }
