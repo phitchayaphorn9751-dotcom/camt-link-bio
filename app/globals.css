@@ -29,3 +29,8 @@ body {
   .animate-rise { animation: none; }
 }
 html { -webkit-tap-highlight-color: transparent; }
+
+/* ขยายเนื้อหาหน้าสาธารณะตามขนาดจอ ให้สัดส่วนเท่ากับบนมือถือ */
+@media (min-width: 768px) { .ui-zoom { zoom: 1.15; } }
+@media (min-width: 1024px) { .ui-zoom { zoom: 1.3; } }
+@media (min-width: 1536px) { .ui-zoom { zoom: 1.5; } }

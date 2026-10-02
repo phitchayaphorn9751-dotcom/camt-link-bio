@@ -15,7 +15,9 @@ export type LinkItem = {
   /** ไอคอนแบรนด์หน้าปุ่ม (คีย์ของ PLATFORMS เช่น facebook) */
   icon?: string;
 };
-export type Profile = { name: string; bio: string; avatar: string };
+/** footer: undefined = ใช้ข้อความเริ่มต้น, "" = ซ่อน */
+export type Profile = { name: string; bio: string; avatar: string; footer?: string };
+export const DEFAULT_FOOTER = "CAMT · Chiang Mai University";
 export type ButtonStyle = "solid" | "outline" | "glass" | "hard";
 export type Theme = {
   bg1: string;

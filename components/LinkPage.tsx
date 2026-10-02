@@ -1,7 +1,7 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
 import { buttonCss, themeBackground } from "@/lib/theme";
-import { BIO_SIZE, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type LinkItem, type SiteData } from "@/lib/types";
+import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type LinkItem, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
@@ -27,7 +27,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
       }`}
       style={{ background: themeBackground(theme), color: theme.text, fontFamily: font ? `${font}sans-serif` : undefined }}
     >
-      <div className="flex w-full max-w-md flex-1 flex-col items-center">
+      <div className={`flex w-full max-w-md flex-1 flex-col items-center ${preview ? "" : "ui-zoom"}`}>
         {profile.avatar && (
           <div className="animate-rise rounded-full p-1" style={{ background: theme.avatarWhite ? "transparent" : `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,7 +101,9 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
           {ordered.length === 0 && <p className="text-center text-sm opacity-60">ยังไม่มีลิงก์</p>}
         </div>
       </div>
-      <p className="mt-12 text-xs tracking-wide opacity-50">CAMT · Chiang Mai University</p>
+      {(profile.footer ?? DEFAULT_FOOTER) && (
+        <p className={`mt-12 text-xs tracking-wide opacity-50 ${preview ? "" : "ui-zoom"}`}>{profile.footer ?? DEFAULT_FOOTER}</p>
+      )}
     </div>
   );
 }

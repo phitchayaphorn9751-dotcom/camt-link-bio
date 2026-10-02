@@ -13,7 +13,7 @@ import { PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
-import { BIO_SIZE, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
+import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
@@ -340,6 +340,11 @@ export default function AdminApp({
               </label>
               <label className="block text-sm">คำอธิบายสั้น
                 <textarea rows={3} className={`${input} mt-1`} value={data.profile.bio} onChange={(e) => patch({ profile: { ...data.profile, bio: e.target.value } })} />
+              </label>
+              <label className="block text-sm">ข้อความท้ายหน้า
+                <input className={`${input} mt-1`} placeholder={DEFAULT_FOOTER} value={data.profile.footer ?? DEFAULT_FOOTER}
+                  onChange={(e) => patch({ profile: { ...data.profile, footer: e.target.value } })} />
+                <span className="mt-1 block text-xs text-muted">ลบข้อความให้ว่างเพื่อซ่อนส่วนท้ายหน้า</span>
               </label>
             </div>
             <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">

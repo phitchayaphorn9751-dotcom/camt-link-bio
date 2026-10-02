@@ -27,6 +27,7 @@ export function sanitizeSite(input: unknown): SiteData {
     profile: {
       name: str(p.name, 80),
       bio: str(p.bio, 300),
+      footer: typeof p.footer === "string" ? str(p.footer, 80) : undefined,
       avatar: avatar.startsWith("data:image/") || avatar.startsWith("/") || /^https?:\/\//.test(avatar) ? avatar : "",
     },
     theme: {
