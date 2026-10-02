@@ -11,7 +11,7 @@ export default function SharePanel() {
   useEffect(() => {
     const u = location.origin;
     setUrl(u);
-    QRCode.toDataURL(u, { width: 640, margin: 2, color: { dark: "#2C1842", light: "#FFFFFF" } }).then(setQr);
+    QRCode.toDataURL(u, { width: 640, margin: 2, color: { dark: "#4A2208", light: "#FFFFFF" } }).then(setQr);
   }, []);
 
   const copy = async () => {

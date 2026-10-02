@@ -41,14 +41,14 @@ export type SiteData = {
 export type StatRow = { day: string; key: string; count: number };
 
 export const PRESETS: Record<string, Theme> = {
-  "ม่วงทอง CAMT": { bg1: "#2C1842", bg2: "#6B4A8C", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#2C1842", style: "solid", mesh: true, accent: "#C9A227" },
-  "แสงทอง": { bg1: "#FFD94F", bg2: "#F5802B", text: "#2B2B2B", button: "#FFFFFF", buttonText: "#2B2B2B", style: "solid", uppercase: true, avatarWhite: true },
-  "กระจกใส": { bg1: "#1B1033", bg2: "#4A2A6B", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#FFFFFF", style: "glass", mesh: true, accent: "#C0567E" },
-  "ครีมคลาสสิก": { bg1: "#FFF6E5", bg2: "#FFE3B8", text: "#241B2E", button: "#FFFFFF", buttonText: "#241B2E", style: "hard", avatarWhite: true },
-  "ลาเวนเดอร์": { bg1: "#F4F2F7", bg2: "#E4DAF5", text: "#2C1842", button: "#4A2A6B", buttonText: "#FFFFFF", style: "solid", mesh: true, accent: "#C9B3F0" },
-  "มิดไนท์ทอง": { bg1: "#0F0A1A", bg2: "#2C1842", text: "#F4E9C8", button: "#C9A227", buttonText: "#1B1033", style: "solid" },
-  "ทะเลสาบ": { bg1: "#0E3B43", bg2: "#1E8E84", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#0E3B43", style: "solid", mesh: true, accent: "#E4C766" },
-  "เส้นทอง": { bg1: "#2C1842", bg2: "#4A2A6B", text: "#FFFFFF", button: "#E4C766", buttonText: "#FFFFFF", style: "outline" },
+  "แสงทอง": { bg1: "#FFD94F", bg2: "#F5802B", text: "#2B1D12", button: "#FFFFFF", buttonText: "#2B1D12", style: "solid", uppercase: true, avatarWhite: true },
+  "ขาวส้ม": { bg1: "#FFFFFF", bg2: "#FFEBD2", text: "#2B1D12", button: "#F26B1D", buttonText: "#FFFFFF", style: "solid", mesh: true, accent: "#FFB84D", avatarWhite: true },
+  "ส้มกระจก": { bg1: "#FF9A3D", bg2: "#E8560C", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#FFFFFF", style: "glass", mesh: true, accent: "#FFE066", avatarWhite: true },
+  "เหลืองสดใส": { bg1: "#FFE45E", bg2: "#FFC21A", text: "#2B1D12", button: "#FFFFFF", buttonText: "#2B1D12", style: "hard", avatarWhite: true },
+  "ครีมคลาสสิก": { bg1: "#FFF6E5", bg2: "#FFE3B8", text: "#2B1D12", button: "#FFFFFF", buttonText: "#2B1D12", style: "hard", avatarWhite: true },
+  "ขาวเส้นส้ม": { bg1: "#FFFFFF", bg2: "#FFF8EE", text: "#2B1D12", button: "#F26B1D", buttonText: "#C2410C", style: "outline", avatarWhite: true },
+  "พระอาทิตย์ตก": { bg1: "#FFD166", bg2: "#E8560C", text: "#FFFFFF", button: "#FFFFFF", buttonText: "#7A2E05", style: "solid", mesh: true, accent: "#FFF1B8", avatarWhite: true },
+  "ค่ำคืนส้ม": { bg1: "#1F1209", bg2: "#4A2208", text: "#FFF1DC", button: "#FF8A1F", buttonText: "#1F1209", style: "solid", mesh: true, accent: "#F5B800" },
 };
 
 export const DEFAULT_SITE: SiteData = {
@@ -57,6 +57,6 @@ export const DEFAULT_SITE: SiteData = {
     bio: "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่",
     avatar: "/logo.png",
   },
-  theme: PRESETS["ม่วงทอง CAMT"],
+  theme: PRESETS["แสงทอง"],
   links: [{ id: "l1", type: "link", title: "เว็บไซต์ CAMT", url: "https://www.camt.cmu.ac.th", active: true }],
 };

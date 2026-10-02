@@ -12,7 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   if (a.status === "ok") redirect("/admin");
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-plum-deep to-plum-soft p-5">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FFD94F] to-[#F5802B] p-5">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl">
         <Image src="/logo.png" alt="CAMT" width={80} height={71} className="mx-auto" />
         <h1 className="font-display mt-4 text-xl font-bold text-plum-deep">Link Bio · Admin</h1>

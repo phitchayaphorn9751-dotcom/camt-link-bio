@@ -10,7 +10,7 @@ export function themeBackground(t: Theme): string {
 
 /** สไตล์ปุ่มตามธีม ใช้ร่วมกันระหว่างหน้าจริงและตัวอย่างธีม */
 export function buttonCss(t: Theme, featured = false): { className: string; style: CSSProperties } {
-  const gold = "#C9A227";
+  const gold = "#F5B800";
   switch (t.style) {
     case "outline":
       return {

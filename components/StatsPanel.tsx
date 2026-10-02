@@ -17,7 +17,7 @@ function Bars({ title, days, values, color }: { title: string; days: string[]; v
       <div className="flex h-28 items-end gap-[3px]" role="img" aria-label={`${title} รายวัน`}>
         {values.map((v, i) => (
           <div key={days[i]} className="flex h-full flex-1 items-end" title={`${short(days[i])}: ${fmt(v)}`}>
-            <div className="w-full rounded-t" style={{ height: `${Math.max(v ? 4 : 1, (v / max) * 100)}%`, background: v ? color : "#E7E1EF" }} />
+            <div className="w-full rounded-t" style={{ height: `${Math.max(v ? 4 : 1, (v / max) * 100)}%`, background: v ? color : "#F1E3D0" }} />
           </div>
         ))}
       </div>
@@ -81,8 +81,8 @@ export default function StatsPanel({ stats, links }: { stats: StatRow[]; links: 
         ))}
       </div>
 
-      <Bars title="เข้าชมหน้าเว็บ" days={d.days} values={d.v} color="#4A2A6B" />
-      <Bars title="คลิกลิงก์" days={d.days} values={d.c} color="#C9A227" />
+      <Bars title="เข้าชมหน้าเว็บ" days={d.days} values={d.v} color="#D9480F" />
+      <Bars title="คลิกลิงก์" days={d.days} values={d.c} color="#F5B800" />
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <h3 className="mb-3 text-sm font-medium">ลิงก์ยอดนิยม ({range} วัน)</h3>

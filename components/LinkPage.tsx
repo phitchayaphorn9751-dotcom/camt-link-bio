@@ -89,7 +89,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                     <SocialIcon platform={l.icon} />
                   </span>
                 ) : star ? (
-                  <FaStar className="absolute left-5 text-sm text-[#C9A227]" />
+                  <FaStar className="absolute left-5 text-sm text-[#F5B800]" />
                 ) : null}
                 <span className={theme.uppercase ? "uppercase tracking-wide" : ""}>{l.title}</span>
                 <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />
