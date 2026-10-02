@@ -6,7 +6,8 @@ export async function GET(req: Request) {
   const code = searchParams.get("code");
   if (code) {
     const sb = await supabaseServer();
-    await sb.auth.exchangeCodeForSession(code);
+    const { error } = await sb.auth.exchangeCodeForSession(code);
+    if (error) return NextResponse.redirect(`${origin}/admin/login?error=${encodeURIComponent(error.message)}`);
   }
   return NextResponse.redirect(`${origin}/admin`);
 }

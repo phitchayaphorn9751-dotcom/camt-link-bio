@@ -6,7 +6,8 @@ import { hasSupabase } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export default async function Login() {
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const a = await getAdmin();
   if (a.status === "ok") redirect("/admin");
 
@@ -16,6 +17,13 @@ export default async function Login() {
         <Image src="/logo.png" alt="CAMT" width={80} height={71} className="mx-auto" />
         <h1 className="font-display mt-4 text-xl font-bold text-plum-deep">Link Bio · Admin</h1>
         <p className="mt-1 mb-6 text-sm text-muted">สำหรับเจ้าหน้าที่ CAMT เท่านั้น</p>
+
+        {error && (
+          <p className="mb-4 rounded-lg bg-red-50 p-3 text-left text-sm text-red-700">
+            เข้าสู่ระบบไม่สำเร็จ: {error}
+            <br />กรุณากดปุ่มด้านล่างลองใหม่อีกครั้ง
+          </p>
+        )}
 
         {a.status === "forbidden" && (
           <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
