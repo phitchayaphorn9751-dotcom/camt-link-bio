@@ -211,6 +211,17 @@ export default function AdminApp({
                             placeholder={l.type === "embed" ? "ลิงก์ YouTube / Spotify / Google Maps" : "https://…"}
                             value={l.url} onChange={(e) => setLink(i, { url: e.target.value })} />
                         )}
+                        {l.type === "link" && (
+                          <label className="flex items-center gap-2 text-xs text-muted">
+                            {l.icon && PLATFORMS[l.icon]
+                              ? <SocialIcon platform={l.icon} className="shrink-0 text-xl" />
+                              : <span className="h-5 w-5 shrink-0 rounded-full bg-canvas" />}
+                            <select className={input} value={l.icon ?? ""} onChange={(e) => setLink(i, { icon: e.target.value || undefined })}>
+                              <option value="">ไอคอนหน้าปุ่ม: ไม่ใช้</option>
+                              {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {l.type === "embed" && l.url && (
                           <p className={`text-xs ${emb ? "text-teal-700" : "text-red-600"}`}>
                             {emb ? "✓ ฝังได้" : "ยังไม่รองรับลิงก์นี้ (รองรับ YouTube, Spotify, Google Maps ที่เป็นลิงก์ค้นหาหรือ embed)"}
@@ -360,6 +371,16 @@ export default function AdminApp({
                     {label}
                   </label>
                 ))}
+              </div>
+              <div className="flex flex-wrap gap-2 text-sm">
+                <button onClick={() => setTheme({ uppercase: !data.theme.uppercase })}
+                  className={`h-10 rounded-xl border px-4 ${data.theme.uppercase ? "border-plum bg-plum text-white" : "border-line"}`}>
+                  ตัวพิมพ์ใหญ่บนปุ่ม
+                </button>
+                <button onClick={() => setTheme({ avatarWhite: !data.theme.avatarWhite })}
+                  className={`h-10 rounded-xl border px-4 ${data.theme.avatarWhite ? "border-plum bg-plum text-white" : "border-line"}`}>
+                  โลโก้พื้นขาว
+                </button>
               </div>
               <div className="flex gap-2 text-sm">
                 {(["solid", "outline"] as const).map((s) => (

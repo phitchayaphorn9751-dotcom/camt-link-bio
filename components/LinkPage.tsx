@@ -1,7 +1,7 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
 import type { LinkItem, SiteData } from "@/lib/types";
-import { PLATFORMS, SocialIcon } from "./SocialIcon";
+import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
 export default function LinkPage({ data, preview = false }: { data: SiteData; preview?: boolean }) {
@@ -31,9 +31,9 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
 
       <div className="flex w-full max-w-md flex-1 flex-col items-center">
         {profile.avatar && (
-          <div className="animate-rise rounded-full p-1" style={{ background: `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
+          <div className="animate-rise rounded-full p-1" style={{ background: theme.avatarWhite ? "transparent" : `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={profile.avatar} alt="" className="h-28 w-28 rounded-full bg-white/10 object-contain p-2 backdrop-blur-sm" />
+            <img src={profile.avatar} alt="" className={`h-28 w-28 rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
           </div>
         )}
         <h1 className="font-display animate-rise mt-5 text-center text-[1.7rem] leading-tight font-bold" style={{ animationDelay: "60ms" }}>
@@ -110,10 +110,14 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                 {l.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={l.image} alt="" className="absolute left-2.5 h-10 w-10 rounded-xl object-cover" />
+                ) : l.icon && PLATFORMS[l.icon] ? (
+                  <span className="absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl shadow-sm" style={{ color: BRAND[l.icon] }}>
+                    <SocialIcon platform={l.icon} />
+                  </span>
                 ) : star ? (
                   <FaStar className="absolute left-5 text-sm text-[#C9A227]" />
                 ) : null}
-                {l.title}
+                <span className={theme.uppercase ? "uppercase tracking-wide" : ""}>{l.title}</span>
                 <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />
               </a>
             );

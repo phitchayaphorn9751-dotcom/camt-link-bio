@@ -33,6 +33,8 @@ export function sanitizeSite(input: unknown): SiteData {
       button: color(t.button, d.button),
       buttonText: color(t.buttonText, d.buttonText),
       style: t.style === "outline" ? "outline" : "solid",
+      uppercase: t.uppercase === true,
+      avatarWhite: t.avatarWhite === true,
     },
     links: (Array.isArray(i.links) ? i.links : []).slice(0, 200).map((l: Partial<LinkItem>): LinkItem => {
       const type: LinkType = l.type === "header" || l.type === "embed" ? l.type : "link";
@@ -46,6 +48,7 @@ export function sanitizeSite(input: unknown): SiteData {
         startAt: dt(l.startAt),
         endAt: dt(l.endAt),
         featured: type === "link" && l.featured === true,
+        icon: type === "link" && /^[a-z]{1,20}$/.test(str(l.icon, 20)) ? str(l.icon, 20) : undefined,
         image: type === "link" && (img.startsWith("data:image/") || /^https:\/\//.test(img)) ? img : undefined,
       };
     }),
