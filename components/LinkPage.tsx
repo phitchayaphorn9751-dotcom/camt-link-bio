@@ -1,7 +1,7 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
 import { buttonCss, themeBackground } from "@/lib/theme";
-import type { LinkItem, SiteData } from "@/lib/types";
+import { BIO_SIZE, NAME_SIZE, type LinkItem, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
@@ -32,11 +32,11 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
             <img src={profile.avatar} alt="" className={`h-28 w-28 rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
           </div>
         )}
-        <h1 className="font-display animate-rise mt-5 text-center text-[1.7rem] leading-tight font-bold" style={{ animationDelay: "60ms" }}>
+        <h1 className="font-display animate-rise mt-5 text-center leading-tight font-bold" style={{ animationDelay: "60ms", fontSize: theme.nameSize ?? NAME_SIZE.def }}>
           {profile.name}
         </h1>
         {profile.bio && (
-          <p className="animate-rise mt-2 max-w-xs text-center text-[15px] leading-relaxed opacity-80" style={{ animationDelay: "110ms" }}>
+          <p className="animate-rise mt-2 max-w-xs text-center leading-relaxed opacity-80" style={{ animationDelay: "110ms", fontSize: theme.bioSize ?? BIO_SIZE.def }}>
             {profile.bio}
           </p>
         )}

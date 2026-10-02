@@ -12,7 +12,7 @@ import { PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
-import { LinkItem, LinkType, SiteData, StatRow } from "@/lib/types";
+import { BIO_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
@@ -313,6 +313,22 @@ export default function AdminApp({
               <label className="block text-sm">คำอธิบายสั้น
                 <textarea rows={3} className={`${input} mt-1`} value={data.profile.bio} onChange={(e) => patch({ profile: { ...data.profile, bio: e.target.value } })} />
               </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {([
+                  ["nameSize", "ขนาดชื่อ", NAME_SIZE],
+                  ["bioSize", "ขนาดคำอธิบาย", BIO_SIZE],
+                ] as const).map(([k, label, r]) => (
+                  <label key={k} className="block text-sm">
+                    <span className="flex justify-between">{label}<b>{data.theme[k] ?? r.def}px</b></span>
+                    <input type="range" min={r.min} max={r.max} step={1} value={data.theme[k] ?? r.def}
+                      onChange={(e) => patch({ theme: { ...data.theme, [k]: Number(e.target.value) } })}
+                      className="mt-2 h-8 w-full accent-plum" />
+                    {data.theme[k] !== undefined && data.theme[k] !== r.def && (
+                      <button type="button" onClick={() => patch({ theme: { ...data.theme, [k]: undefined } })} className="text-xs text-muted underline">คืนค่าเริ่มต้น</button>
+                    )}
+                  </label>
+                ))}
+              </div>
             </div>
             <div className="space-y-3">
               <h2 className="font-display px-1 text-base font-bold text-plum-deep">สไตล์หน้าเว็บ</h2>

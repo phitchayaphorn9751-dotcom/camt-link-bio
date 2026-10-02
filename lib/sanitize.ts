@@ -1,8 +1,11 @@
-import { ButtonStyle, LinkItem, LinkType, Profile, SiteData, Theme, DEFAULT_SITE } from "./types";
+import { BIO_SIZE, ButtonStyle, LinkItem, NAME_SIZE, LinkType, Profile, SiteData, Theme, DEFAULT_SITE } from "./types";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const color = (v: unknown, fb: string) =>
   typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+
+const clamp = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : undefined;
 
 const dt = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? v : undefined);
 
@@ -34,6 +37,8 @@ export function sanitizeSite(input: unknown): SiteData {
       buttonText: color(t.buttonText, d.buttonText),
       style: (["solid", "outline", "glass", "hard"].includes(t.style as string) ? t.style : "solid") as ButtonStyle,
       mesh: t.mesh === true,
+      nameSize: clamp(t.nameSize, NAME_SIZE.min, NAME_SIZE.max),
+      bioSize: clamp(t.bioSize, BIO_SIZE.min, BIO_SIZE.max),
       accent: typeof t.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(t.accent) ? t.accent : undefined,
       uppercase: t.uppercase === true,
       avatarWhite: t.avatarWhite === true,

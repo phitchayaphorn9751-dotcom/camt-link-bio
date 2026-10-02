@@ -9,7 +9,8 @@ const STYLES: [ButtonStyle, string][] = [
   ["hard", "ขอบหนา"],
 ];
 
-const same = (a: Theme, b: Theme) => JSON.stringify(a) === JSON.stringify(b);
+const core = (t: Theme) => JSON.stringify({ ...t, nameSize: undefined, bioSize: undefined });
+const same = (a: Theme, b: Theme) => core(a) === core(b);
 
 /** ตัวอย่างหน้าเว็บขนาดย่อ วาดจากธีมจริง */
 function Mini({ t }: { t: Theme }) {
@@ -35,7 +36,7 @@ export default function ThemePicker({ theme, onChange }: { theme: Theme; onChang
         {Object.entries(PRESETS).map(([name, t]) => {
           const on = same(theme, t);
           return (
-            <button key={name} onClick={() => onChange(t)} aria-pressed={on}
+            <button key={name} onClick={() => onChange({ ...t, nameSize: theme.nameSize, bioSize: theme.bioSize })} aria-pressed={on}
               className={`overflow-hidden rounded-2xl bg-white text-center text-xs shadow-sm transition active:scale-95 ${on ? "ring-2 ring-plum" : "ring-1 ring-line"}`}>
               <div className="h-32 overflow-hidden"><Mini t={t} /></div>
               <div className={`py-2 font-medium ${on ? "text-plum" : "text-muted"}`}>{name}</div>

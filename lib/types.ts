@@ -31,7 +31,13 @@ export type Theme = {
   uppercase?: boolean;
   /** โลโก้อยู่ในวงกลมสีขาว */
   avatarWhite?: boolean;
+  /** ขนาดตัวอักษรชื่อ / คำบรรยาย (px) */
+  nameSize?: number;
+  bioSize?: number;
 };
+
+export const NAME_SIZE = { min: 20, max: 44, def: 27 };
+export const BIO_SIZE = { min: 12, max: 22, def: 15 };
 export type SiteData = {
   profile: Profile;
   theme: Theme;
