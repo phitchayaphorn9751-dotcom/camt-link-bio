@@ -44,7 +44,12 @@ export type Theme = {
   spacing?: "tight" | "normal" | "loose";
   /** ขนาดโลโก้ */
   logo?: "sm" | "md" | "lg";
+  /** รูปพื้นหลัง (data URL ที่ย่อแล้ว) */
+  bgImage?: string;
+  /** ความทึบของชั้นสีธีมที่ทับรูป 0–85 (%) */
+  bgDim?: number;
 };
+export const BG_DIM = { min: 0, max: 85, def: 45 };
 
 /** ฟอนต์ที่ให้เลือก (รองรับภาษาไทยทั้งหมด) cssVar ตั้งค่าใน app/layout.tsx */
 export const FONT_OPTIONS: Record<string, { label: string; cssVar: string }> = {

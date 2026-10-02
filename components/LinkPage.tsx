@@ -1,6 +1,6 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
-import { buttonCss, themeBackground } from "@/lib/theme";
+import { bgVersion, buttonCss, themeBackground } from "@/lib/theme";
 import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type LinkItem, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
@@ -17,6 +17,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
   // ลิงก์ที่ปักหมุดขึ้นไปอยู่บนสุด (คงลำดับเดิมในกลุ่มเดียวกัน)
   const pinned = (l: LinkItem) => l.type === "link" && l.featured;
   const ordered = [...shown.filter(pinned), ...shown.filter((l) => !pinned(l))];
+  const bgSrc = theme.bgImage ? (preview ? theme.bgImage : `/bg?v=${bgVersion(theme.bgImage)}`) : undefined;
   const sp = SPACING[theme.spacing ?? "normal"];
   const font = theme.font && FONT_OPTIONS[theme.font] ? `var(${FONT_OPTIONS[theme.font].cssVar}), ` : "";
 
@@ -25,7 +26,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
       className={`relative isolate flex flex-col items-center overflow-hidden px-5 ${
         preview ? "min-h-full py-9" : "min-h-dvh pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]"
       }`}
-      style={{ background: themeBackground(theme), color: theme.text, fontFamily: font ? `${font}sans-serif` : undefined }}
+      style={{ background: themeBackground(theme, bgSrc), color: theme.text, fontFamily: font ? `${font}sans-serif` : undefined }}
     >
       <div className={`flex w-full max-w-md flex-1 flex-col items-center ${preview ? "" : "ui-zoom"}`}>
         {profile.avatar && (

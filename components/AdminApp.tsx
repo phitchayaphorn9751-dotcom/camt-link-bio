@@ -13,7 +13,7 @@ import { PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
-import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
+import { BG_DIM, BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
@@ -34,7 +34,7 @@ function move<T>(arr: T[], from: number, to: number): T[] {
 }
 
 /** ย่อรูปในเบราว์เซอร์ก่อนเก็บ (ไม่ต้องใช้ที่เก็บไฟล์แยก) */
-function resizeImage(file: File, size: number, square: boolean): Promise<string> {
+function resizeImage(file: File, size: number, square: boolean, jpeg = false, maxChars = 0): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
     img.onload = () => {
@@ -49,7 +49,11 @@ function resizeImage(file: File, size: number, square: boolean): Promise<string>
         c.height = Math.round(img.height * k);
         c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
       }
-      resolve(c.toDataURL("image/png"));
+      if (!jpeg) return resolve(c.toDataURL("image/png"));
+      let q = 0.82;
+      let out = c.toDataURL("image/jpeg", q);
+      while (maxChars && out.length > maxChars && q > 0.4) out = c.toDataURL("image/jpeg", (q -= 0.08));
+      resolve(out);
     };
     img.onerror = reject;
     img.src = URL.createObjectURL(file);
@@ -402,6 +406,36 @@ export default function AdminApp({
                   </div>
                 ))}
               </div>
+            </div>
+            <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+              <h2 className="font-display text-base font-bold text-plum-deep">รูปพื้นหลัง</h2>
+              <div className="flex items-center gap-4">
+                <div className="h-24 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-canvas"
+                  style={data.theme.bgImage ? { backgroundImage: `url("${data.theme.bgImage}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} />
+                <div className="space-y-2">
+                  <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm active:scale-95">
+                    {data.theme.bgImage ? "เปลี่ยนรูป" : "เลือกรูปพื้นหลัง"}
+                    <input type="file" accept="image/*" hidden
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) setTheme({ bgImage: await resizeImage(f, 1280, false, true, 550_000) });
+                        e.target.value = "";
+                      }} />
+                  </label>
+                  {data.theme.bgImage && (
+                    <button onClick={() => setTheme({ bgImage: undefined })} className="block text-xs text-muted underline">ลบรูป ใช้สีธีมแทน</button>
+                  )}
+                  <p className="text-xs text-muted">แนะนำรูปแนวตั้ง ระบบย่อรูปให้อัตโนมัติ</p>
+                </div>
+              </div>
+              {data.theme.bgImage && (
+                <label className="block text-sm">
+                  <span className="flex justify-between">ชั้นสีธีมทับรูป (ช่วยให้อ่านตัวอักษรง่าย)<b>{data.theme.bgDim ?? BG_DIM.def}%</b></span>
+                  <input type="range" min={BG_DIM.min} max={BG_DIM.max} step={5} value={data.theme.bgDim ?? BG_DIM.def}
+                    onChange={(e) => setTheme({ bgDim: Number(e.target.value) })} className="mt-2 h-8 w-full accent-plum" />
+                  <span className="text-xs text-muted">ถ้ารูปสว่าง ใช้ตัวอักษรสีเข้ม ถ้ารูปมืด ใช้ตัวอักษรสีขาว (เปลี่ยนที่ "ปรับแต่งเอง")</span>
+                </label>
+              )}
             </div>
             <div className="space-y-3">
               <h2 className="font-display px-1 text-base font-bold text-plum-deep">สไตล์หน้าเว็บ</h2>

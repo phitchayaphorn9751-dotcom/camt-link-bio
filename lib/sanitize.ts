@@ -1,4 +1,4 @@
-import { BIO_SIZE, ButtonStyle, FONT_OPTIONS, LINK_SIZE, LinkItem, NAME_SIZE, LinkType, Profile, SiteData, Theme, DEFAULT_SITE } from "./types";
+import { BG_DIM, BIO_SIZE, ButtonStyle, FONT_OPTIONS, LINK_SIZE, LinkItem, NAME_SIZE, LinkType, Profile, SiteData, Theme, DEFAULT_SITE } from "./types";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const color = (v: unknown, fb: string) =>
@@ -44,6 +44,8 @@ export function sanitizeSite(input: unknown): SiteData {
       font: typeof t.font === "string" && t.font in FONT_OPTIONS ? t.font : undefined,
       spacing: t.spacing === "tight" || t.spacing === "loose" ? t.spacing : undefined,
       logo: t.logo === "sm" || t.logo === "lg" ? t.logo : undefined,
+      bgImage: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(t.bgImage, 650_000)) ? str(t.bgImage, 650_000) : undefined,
+      bgDim: clamp(t.bgDim, BG_DIM.min, BG_DIM.max),
       accent: typeof t.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(t.accent) ? t.accent : undefined,
       uppercase: t.uppercase === true,
       avatarWhite: t.avatarWhite === true,
