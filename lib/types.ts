@@ -34,7 +34,28 @@ export type Theme = {
   /** ขนาดตัวอักษรชื่อ / คำบรรยาย (px) */
   nameSize?: number;
   bioSize?: number;
+  /** ขนาดตัวอักษรบนปุ่มลิงก์ (px) */
+  linkSize?: number;
+  /** ฟอนต์ทั้งหน้า (คีย์ใน FONT_OPTIONS) ถ้าไม่ระบุใช้ค่าเริ่มต้น */
+  font?: string;
+  /** ความสูง/ระยะห่างของปุ่ม */
+  spacing?: "tight" | "normal" | "loose";
+  /** ขนาดโลโก้ */
+  logo?: "sm" | "md" | "lg";
 };
+
+/** ฟอนต์ที่ให้เลือก (รองรับภาษาไทยทั้งหมด) cssVar ตั้งค่าใน app/layout.tsx */
+export const FONT_OPTIONS: Record<string, { label: string; cssVar: string }> = {
+  anuphan: { label: "Anuphan", cssVar: "--font-anuphan" },
+  prompt: { label: "Prompt", cssVar: "--font-prompt" },
+  kanit: { label: "Kanit", cssVar: "--font-kanit" },
+  notosans: { label: "Noto Sans Thai", cssVar: "--font-notosans" },
+  mitr: { label: "Mitr", cssVar: "--font-mitr" },
+  sarabun: { label: "Sarabun", cssVar: "--font-sarabun" },
+};
+export const SPACING = { tight: { gap: "gap-2.5", min: "min-h-[50px]", py: "py-2.5" }, normal: { gap: "gap-3.5", min: "min-h-[58px]", py: "py-3.5" }, loose: { gap: "gap-5", min: "min-h-[66px]", py: "py-4" } } as const;
+export const LOGO_SIZE = { sm: "h-20 w-20", md: "h-28 w-28", lg: "h-36 w-36" } as const;
+export const LINK_SIZE = { min: 13, max: 22, def: 16 };
 
 export const NAME_SIZE = { min: 20, max: 44, def: 27 };
 export const BIO_SIZE = { min: 12, max: 22, def: 15 };

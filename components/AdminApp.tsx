@@ -1,18 +1,19 @@
 "use client";
 import Image from "next/image";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
   FaLink, FaUser, FaEye, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
+import ConfirmDialog, { type ConfirmState } from "./ConfirmDialog";
 import LinkPage from "./LinkPage";
 import SharePanel from "./SharePanel";
 import { PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
-import { BIO_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow } from "@/lib/types";
+import { BIO_SIZE, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats";
 const TABS: { id: Tab; label: string; Icon: IconType }[] = [
@@ -67,6 +68,7 @@ export default function AdminApp({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const dragFrom = useRef<number | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmState>(null);
 
   const dirty = useMemo(() => JSON.stringify(data) !== saved, [data, saved]);
   const patch = (p: Partial<SiteData>) => setData((d) => ({ ...d, ...p }));
@@ -75,6 +77,33 @@ export default function AdminApp({
     for (const r of stats) if (r.key !== "view") m[r.key] = (m[r.key] ?? 0) + r.count;
     return m;
   }, [stats]);
+
+  // เตือนก่อนปิดหน้า/รีเฟรชถ้ายังมีการแก้ไขที่ไม่ได้บันทึก
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [dirty]);
+
+  const askSave = () =>
+    setConfirm({
+      title: "บันทึกการเปลี่ยนแปลง?",
+      body: "หน้าเว็บจริงจะอัปเดตทันที ผู้เข้าชมจะเห็นการเปลี่ยนแปลงนี้",
+      ok: "บันทึก",
+      run: save,
+    });
+  const askDelete = (i: number) => {
+    const name = data.links[i].title || "รายการนี้";
+    setConfirm({
+      title: `ลบ "${name}" ?`,
+      body: "รายการจะถูกลบออกจากหน้าเว็บเมื่อกดบันทึก ถ้ายังไม่บันทึกสามารถรีเฟรชหน้าเพื่อยกเลิกได้",
+      ok: "ลบ",
+      danger: true,
+      run: () => patch({ links: data.links.filter((_, k) => k !== i) }),
+    });
+  };
+  const setTheme = (p: Partial<Theme>) => patch({ theme: { ...data.theme, ...p } });
 
   const save = async () => {
     setBusy(true);
@@ -115,7 +144,6 @@ export default function AdminApp({
           {dirty && !msg && <p className="text-[11px] text-gold sm:hidden">ยังไม่ได้บันทึก</p>}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {msg && <span className={`text-sm ${msg.ok ? "text-teal-700" : "text-red-600"}`}>{msg.text}</span>}
           <a href="/" target="_blank" className="hidden items-center gap-1 text-sm text-plum hover:underline sm:flex">
             ดูหน้าเว็บ <FaArrowUpRightFromSquare className="text-xs" />
           </a>
@@ -123,7 +151,7 @@ export default function AdminApp({
             <FaEye />
           </button>
           <button
-            onClick={save}
+            onClick={askSave}
             disabled={!dirty || busy}
             className="h-10 rounded-xl bg-plum px-5 text-sm font-medium text-white transition enabled:active:scale-95 enabled:hover:bg-plum-deep disabled:opacity-40"
           >
@@ -277,7 +305,7 @@ export default function AdminApp({
                       </label>
                       <button title="เลื่อนขึ้น" onClick={() => patch({ links: move(data.links, i, i - 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowUp className="mx-auto" /></button>
                       <button title="เลื่อนลง" onClick={() => patch({ links: move(data.links, i, i + 1) })} className="h-10 w-10 text-muted active:text-ink"><FaArrowDown className="mx-auto" /></button>
-                      <button title="ลบ" onClick={() => confirm(`ลบ "${l.title || "รายการนี้"}" ?`) && patch({ links: data.links.filter((_, k) => k !== i) })} className="h-10 w-10 text-red-400 active:text-red-600"><FaTrash className="mx-auto" /></button>
+                      <button title="ลบ" onClick={() => askDelete(i)} className="h-10 w-10 text-red-400 active:text-red-600"><FaTrash className="mx-auto" /></button>
                     </div>
                   </div>
                 );
@@ -313,20 +341,60 @@ export default function AdminApp({
               <label className="block text-sm">คำอธิบายสั้น
                 <textarea rows={3} className={`${input} mt-1`} value={data.profile.bio} onChange={(e) => patch({ profile: { ...data.profile, bio: e.target.value } })} />
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+            </div>
+            <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+              <h2 className="font-display text-base font-bold text-plum-deep">ตัวอักษรและขนาด</h2>
+              <div>
+                <p className="mb-2 text-sm">ฟอนต์</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <button onClick={() => setTheme({ font: undefined })}
+                    className={`h-12 rounded-xl border px-3 text-left text-sm ${!data.theme.font ? "border-plum bg-plum/5" : "border-line"}`}>
+                    ค่าเริ่มต้น<span className="block text-[11px] text-muted">Bai Jamjuree + Anuphan</span>
+                  </button>
+                  {Object.entries(FONT_OPTIONS).map(([k, f]) => (
+                    <button key={k} onClick={() => setTheme({ font: k })} style={{ fontFamily: `var(${f.cssVar}), sans-serif` }}
+                      className={`h-12 rounded-xl border px-3 text-left text-sm ${data.theme.font === k ? "border-plum bg-plum/5" : "border-line"}`}>
+                      ตัวอย่าง กขค Aa<span className="block text-[11px] text-muted">{f.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
                 {([
                   ["nameSize", "ขนาดชื่อ", NAME_SIZE],
                   ["bioSize", "ขนาดคำอธิบาย", BIO_SIZE],
+                  ["linkSize", "ขนาดตัวอักษรบนปุ่มลิงก์", LINK_SIZE],
                 ] as const).map(([k, label, r]) => (
                   <label key={k} className="block text-sm">
-                    <span className="flex justify-between">{label}<b>{data.theme[k] ?? r.def}px</b></span>
+                    <span className="flex justify-between gap-2">{label}<b>{data.theme[k] ?? r.def}px</b></span>
                     <input type="range" min={r.min} max={r.max} step={1} value={data.theme[k] ?? r.def}
-                      onChange={(e) => patch({ theme: { ...data.theme, [k]: Number(e.target.value) } })}
+                      onChange={(e) => setTheme({ [k]: Number(e.target.value) })}
                       className="mt-2 h-8 w-full accent-plum" />
                     {data.theme[k] !== undefined && data.theme[k] !== r.def && (
-                      <button type="button" onClick={() => patch({ theme: { ...data.theme, [k]: undefined } })} className="text-xs text-muted underline">คืนค่าเริ่มต้น</button>
+                      <button type="button" onClick={() => setTheme({ [k]: undefined })} className="text-xs text-muted underline">คืนค่าเริ่มต้น</button>
                     )}
                   </label>
+                ))}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {([
+                  ["spacing", "ระยะห่างปุ่ม", [["tight", "แน่น"], ["normal", "ปกติ"], ["loose", "โปร่ง"]]],
+                  ["logo", "ขนาดโลโก้", [["sm", "เล็ก"], ["md", "กลาง"], ["lg", "ใหญ่"]]],
+                ] as const).map(([k, label, opts]) => (
+                  <div key={k} className="text-sm">
+                    <p className="mb-2">{label}</p>
+                    <div className="flex gap-2">
+                      {opts.map(([v, text]) => {
+                        const on = (data.theme[k] ?? (k === "spacing" ? "normal" : "md")) === v;
+                        return (
+                          <button key={v} onClick={() => setTheme({ [k]: v })}
+                            className={`h-11 flex-1 rounded-xl border ${on ? "border-plum bg-plum text-white" : "border-line"}`}>
+                            {text}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
@@ -349,6 +417,13 @@ export default function AdminApp({
           </div>
         </aside>
       </div>
+
+      {msg && (
+        <div role="status" className={`fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm font-medium text-white shadow-lg lg:bottom-6 ${msg.ok ? "bg-teal-700" : "bg-red-600"}`}>
+          {msg.ok ? "✓ " : "✕ "}{msg.text}
+        </div>
+      )}
+      <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
 
       {showPreview && (
         <div className="fixed inset-0 z-40 overflow-y-auto lg:hidden">

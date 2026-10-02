@@ -1,7 +1,7 @@
 import { FaChevronRight, FaStar } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
 import { buttonCss, themeBackground } from "@/lib/theme";
-import { BIO_SIZE, NAME_SIZE, type LinkItem, type SiteData } from "@/lib/types";
+import { BIO_SIZE, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type LinkItem, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
@@ -17,22 +17,24 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
   // ลิงก์ที่ปักหมุดขึ้นไปอยู่บนสุด (คงลำดับเดิมในกลุ่มเดียวกัน)
   const pinned = (l: LinkItem) => l.type === "link" && l.featured;
   const ordered = [...shown.filter(pinned), ...shown.filter((l) => !pinned(l))];
+  const sp = SPACING[theme.spacing ?? "normal"];
+  const font = theme.font && FONT_OPTIONS[theme.font] ? `var(${FONT_OPTIONS[theme.font].cssVar}), ` : "";
 
   return (
     <div
       className={`relative isolate flex flex-col items-center overflow-hidden px-5 ${
         preview ? "min-h-full py-9" : "min-h-dvh pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]"
       }`}
-      style={{ background: themeBackground(theme), color: theme.text }}
+      style={{ background: themeBackground(theme), color: theme.text, fontFamily: font ? `${font}sans-serif` : undefined }}
     >
       <div className="flex w-full max-w-md flex-1 flex-col items-center">
         {profile.avatar && (
           <div className="animate-rise rounded-full p-1" style={{ background: theme.avatarWhite ? "transparent" : `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={profile.avatar} alt="" className={`h-28 w-28 rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
+            <img src={profile.avatar} alt="" className={`${LOGO_SIZE[theme.logo ?? "md"]} rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
           </div>
         )}
-        <h1 className="font-display animate-rise mt-5 text-center leading-tight font-bold" style={{ animationDelay: "60ms", fontSize: theme.nameSize ?? NAME_SIZE.def }}>
+        <h1 className="font-display animate-rise mt-5 text-center leading-tight font-bold" style={{ animationDelay: "60ms", fontSize: theme.nameSize ?? NAME_SIZE.def, fontFamily: font ? "inherit" : undefined }}>
           {profile.name}
         </h1>
         {profile.bio && (
@@ -41,7 +43,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
           </p>
         )}
 
-        <div className="mt-8 flex w-full flex-col gap-3.5">
+        <div className={`mt-8 flex w-full flex-col ${sp.gap}`}>
           {ordered.map((l, i) => {
             const delay = { animationDelay: `${160 + i * 60}ms` };
             if (l.type === "header") {
@@ -78,8 +80,8 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                 key={l.id}
                 href={preview ? undefined : `/go/${l.id}`}
                 rel="noopener noreferrer"
-                className={`animate-rise group relative flex min-h-[58px] items-center justify-center py-3.5 pr-12 pl-14 text-center text-[16px] leading-snug font-medium transition active:scale-[0.97] ${css.className}`}
-                style={{ ...delay, ...css.style }}
+                className={`animate-rise group relative flex ${sp.min} ${sp.py} items-center justify-center pr-12 pl-14 text-center leading-snug font-medium transition active:scale-[0.97] ${css.className}`}
+                style={{ ...delay, ...css.style, fontSize: theme.linkSize ?? LINK_SIZE.def }}
               >
                 {l.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
