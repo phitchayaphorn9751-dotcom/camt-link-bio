@@ -10,7 +10,7 @@ import AdminsPanel from "./AdminsPanel";
 import ConfirmDialog, { type ConfirmState } from "./ConfirmDialog";
 import LinkPage from "./LinkPage";
 import SharePanel from "./SharePanel";
-import { PLATFORMS, SocialIcon } from "./SocialIcon";
+import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
 import { embedSrc, scheduleStatus } from "@/lib/linkutils";
@@ -275,7 +275,7 @@ export default function AdminApp({
               {data.links.map((l, i) => {
                 const st = scheduleStatus(l, now);
                 const emb = l.type === "embed" ? embedSrc(l.url) : null;
-                const hasOpts = !!(l.startAt || l.endAt || l.featured || l.image);
+                const hasOpts = !!(l.startAt || l.endAt || l.featured);
                 return (
                   <div
                     key={l.id}
@@ -307,15 +307,35 @@ export default function AdminApp({
                             value={l.url} onChange={(e) => setLink(i, { url: e.target.value })} />
                         )}
                         {l.type === "link" && (
-                          <label className="flex items-center gap-2 text-xs text-muted">
-                            {l.icon && PLATFORMS[l.icon]
-                              ? <SocialIcon platform={l.icon} className="shrink-0 text-xl" />
-                              : <span className="h-5 w-5 shrink-0 rounded-full bg-canvas" />}
-                            <select className={input} value={l.icon ?? ""} onChange={(e) => setLink(i, { icon: e.target.value || undefined })}>
-                              <option value="">ไอคอนหน้าปุ่ม: ไม่ใช้</option>
-                              {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                            </select>
-                          </label>
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas text-2xl" aria-hidden>
+                                {l.image
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  ? <img src={l.image} alt="" className="h-full w-full object-cover" />
+                                  : l.icon && PLATFORMS[l.icon]
+                                    ? <span style={{ color: BRAND[l.icon] }}><SocialIcon platform={l.icon} /></span>
+                                    : <span className="text-[10px] text-muted">ไม่มี</span>}
+                              </div>
+                              <select aria-label="ไอคอนแบรนด์" className={`${input} min-w-[8rem] flex-1`} value={l.icon ?? ""} onChange={(e) => setLink(i, { icon: e.target.value || undefined })}>
+                                <option value="">ไอคอน: ไม่ใช้</option>
+                                {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                              </select>
+                              <label className="flex h-11 shrink-0 cursor-pointer items-center rounded-xl border border-line px-3 text-sm active:scale-95">
+                                {l.image ? "เปลี่ยนรูป" : "อัปโหลดรูป"}
+                                <input type="file" accept="image/*" hidden
+                                  onChange={async (e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) setLink(i, { image: await resizeImage(f, 96, true) });
+                                    e.target.value = "";
+                                  }} />
+                              </label>
+                              {l.image && (
+                                <button type="button" onClick={() => setLink(i, { image: undefined })} className="h-11 shrink-0 px-1 text-xs text-muted underline">ลบรูป</button>
+                              )}
+                            </div>
+                            {l.image && <p className="text-[11px] text-muted">รูปที่อัปโหลดจะแสดงแทนไอคอน (ตัดเป็นสี่เหลี่ยมจัตุรัสอัตโนมัติ)</p>}
+                          </div>
                         )}
                         {l.type === "embed" && l.url && (
                           <p className={`text-xs ${emb ? "text-teal-700" : "text-red-600"}`}>
@@ -324,7 +344,7 @@ export default function AdminApp({
                         )}
                         {l.type !== "header" && (
                           <details open={hasOpts} className="group rounded-xl border border-line px-3 py-2 text-sm">
-                            <summary className="cursor-pointer text-muted select-none">ตัวเลือกเพิ่มเติม (ตั้งเวลา{l.type === "link" ? " · ปักหมุด · รูป" : ""})</summary>
+                            <summary className="cursor-pointer text-muted select-none">ตัวเลือกเพิ่มเติม (ตั้งเวลา{l.type === "link" ? " · ปักหมุด" : ""})</summary>
                             <div className="mt-3 space-y-3">
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <label className="text-xs text-muted">เริ่มแสดง
@@ -342,22 +362,6 @@ export default function AdminApp({
                                     className={`flex h-10 items-center gap-2 rounded-xl border px-3 ${l.featured ? "border-gold bg-gold/10 text-plum-deep" : "border-line"}`}>
                                     {l.featured ? <FaStar className="text-gold" /> : <FaRegStar />} ปักหมุดไว้บนสุด
                                   </button>
-                                  <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line px-3">
-                                    {l.image
-                                      // eslint-disable-next-line @next/next/no-img-element
-                                      ? <img src={l.image} alt="" className="h-6 w-6 rounded object-cover" />
-                                      : null}
-                                    {l.image ? "เปลี่ยนรูป" : "เพิ่มรูปหน้าปุ่ม"}
-                                    <input type="file" accept="image/*" hidden
-                                      onChange={async (e) => {
-                                        const f = e.target.files?.[0];
-                                        if (f) setLink(i, { image: await resizeImage(f, 80, true) });
-                                        e.target.value = "";
-                                      }} />
-                                  </label>
-                                  {l.image && (
-                                    <button onClick={() => setLink(i, { image: undefined })} className="text-xs text-muted underline">ลบรูป</button>
-                                  )}
                                 </div>
                               )}
                               <p className="text-[11px] text-muted">เวลาตามเขตเวลาไทย · ปล่อยว่างถ้าไม่ต้องการจำกัด</p>
