@@ -24,22 +24,21 @@ export function themeBackground(t: Theme, imageSrc?: string): string {
 }
 
 /** สไตล์ปุ่มตามธีม ใช้ร่วมกันระหว่างหน้าจริงและตัวอย่างธีม */
-export function buttonCss(t: Theme, featured = false): { className: string; style: CSSProperties } {
-  const gold = "#F5B800";
+export function buttonCss(t: Theme): { className: string; style: CSSProperties } {
   switch (t.style) {
     case "outline":
       return {
         className: "rounded-2xl",
-        style: { border: `2px solid ${t.button}`, color: t.buttonText, ...(featured ? { boxShadow: `0 0 0 3px ${gold}99` } : null) },
+        style: { border: `2px solid ${t.button}`, color: t.buttonText },
       };
     case "glass":
       return {
         className: "rounded-2xl backdrop-blur-md",
         style: {
           background: "rgba(255,255,255,0.14)",
-          border: `1px solid ${featured ? gold : "rgba(255,255,255,0.32)"}`,
+          border: "1px solid rgba(255,255,255,0.32)",
           color: t.buttonText,
-          boxShadow: featured ? `0 0 0 3px ${gold}66, 0 10px 24px -8px ${gold}` : "0 8px 24px -10px rgba(0,0,0,0.45)",
+          boxShadow: "0 8px 24px -10px rgba(0,0,0,0.45)",
         },
       };
     case "hard":
@@ -49,7 +48,7 @@ export function buttonCss(t: Theme, featured = false): { className: string; styl
           background: t.button,
           color: t.buttonText,
           border: `2px solid ${t.text}`,
-          boxShadow: `4px 4px 0 ${featured ? gold : t.text}`,
+          boxShadow: `4px 4px 0 ${t.text}`,
         },
       };
     default:
@@ -58,7 +57,7 @@ export function buttonCss(t: Theme, featured = false): { className: string; styl
         style: {
           background: t.button,
           color: t.buttonText,
-          boxShadow: featured ? `0 0 0 3px ${gold}99, 0 10px 24px -8px ${gold}` : "0 10px 20px -10px rgba(0,0,0,0.35)",
+          boxShadow: "0 10px 20px -10px rgba(0,0,0,0.35)",
         },
       };
   }

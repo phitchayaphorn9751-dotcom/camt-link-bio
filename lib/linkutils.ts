@@ -4,17 +4,8 @@ import type { LinkItem } from "./types";
 export const bkkDay = (offsetDays = 0) =>
   new Date(Date.now() + 7 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
 
-const toMs = (s?: string) => (s ? new Date(`${s}:00+07:00`).getTime() : NaN);
-
-export type Schedule = "live" | "pending" | "expired";
-export function scheduleStatus(l: LinkItem, now = Date.now()): Schedule {
-  const a = toMs(l.startAt);
-  const b = toMs(l.endAt);
-  if (!Number.isNaN(a) && now < a) return "pending";
-  if (!Number.isNaN(b) && now > b) return "expired";
-  return "live";
-}
-export const isLive = (l: LinkItem, now = Date.now()) => l.active && scheduleStatus(l, now) === "live";
+/** แสดงบนหน้าเว็บเมื่อเปิดใช้งานอยู่ */
+export const isLive = (l: LinkItem) => l.active;
 
 export type Embed = { src: string; ratio?: string; height?: number };
 

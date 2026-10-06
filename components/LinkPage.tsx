@@ -1,22 +1,19 @@
-import { FaChevronRight, FaStar } from "react-icons/fa6";
+import { FaChevronRight } from "react-icons/fa6";
 import { embedSrc, isLive } from "@/lib/linkutils";
 import { bgVersion, buttonCss, themeBackground } from "@/lib/theme";
-import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type LinkItem, type SiteData } from "@/lib/types";
+import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 
 /** หน้า Link Bio (มือถือเป็นหลัก): ใช้ทั้งหน้าสาธารณะและพรีวิวในหน้า admin */
 export default function LinkPage({ data, preview = false }: { data: SiteData; preview?: boolean }) {
   const { profile, theme, links } = data;
-  const now = Date.now();
   const shown = links.filter((l) => {
-    if (!isLive(l, now)) return false;
+    if (!isLive(l)) return false;
     if (l.type === "header") return !!l.title;
     if (l.type === "embed") return !!embedSrc(l.url);
     return !!l.title && !!l.url;
   });
-  // ลิงก์ที่ปักหมุดขึ้นไปอยู่บนสุด (คงลำดับเดิมในกลุ่มเดียวกัน)
-  const pinned = (l: LinkItem) => l.type === "link" && l.featured;
-  const ordered = [...shown.filter(pinned), ...shown.filter((l) => !pinned(l))];
+  const ordered = shown;
   const bgSrc = theme.bgImage ? (preview ? theme.bgImage : `/bg?v=${bgVersion(theme.bgImage)}`) : undefined;
   const sp = SPACING[theme.spacing ?? "normal"];
   const font = theme.font && FONT_OPTIONS[theme.font] ? `var(${FONT_OPTIONS[theme.font].cssVar}), ` : "";
@@ -74,8 +71,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                 </div>
               );
             }
-            const star = !!l.featured;
-            const css = buttonCss(theme, star);
+            const css = buttonCss(theme);
             return (
               <a
                 key={l.id}
@@ -91,8 +87,6 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
                   <span className="absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl shadow-sm" style={{ color: BRAND[l.icon] }}>
                     <SocialIcon platform={l.icon} />
                   </span>
-                ) : star ? (
-                  <FaStar className="absolute left-5 text-sm text-[#F5B800]" />
                 ) : null}
                 <span className={theme.uppercase ? "uppercase tracking-wide" : ""}>{l.title}</span>
                 <FaChevronRight className="absolute right-5 text-xs opacity-50 transition group-active:translate-x-0.5" />

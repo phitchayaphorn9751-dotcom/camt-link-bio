@@ -7,8 +7,6 @@ const color = (v: unknown, fb: string) =>
 const clamp = (v: unknown, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : undefined;
 
-const dt = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? v : undefined);
-
 export function safeUrl(raw: string): string {
   const u = raw.trim();
   if (!u) return "";
@@ -64,9 +62,6 @@ export function sanitizeSite(input: unknown): SiteData {
         title: str(l.title, 100),
         url: type === "header" ? "" : safeUrl(str(l.url, 2000)),
         active: l.active !== false,
-        startAt: dt(l.startAt),
-        endAt: dt(l.endAt),
-        featured: type === "link" && l.featured === true,
         icon: type === "link" && /^[a-z]{1,20}$/.test(str(l.icon, 20)) ? str(l.icon, 20) : undefined,
         image: type === "link" && (img.startsWith("data:image/") || /^https:\/\//.test(img)) ? img : undefined,
       };

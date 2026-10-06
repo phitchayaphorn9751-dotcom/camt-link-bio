@@ -5,11 +5,6 @@ export type LinkItem = {
   title: string;
   url: string;
   active: boolean;
-  /** เวลาเริ่ม/สิ้นสุดแสดงผล รูปแบบ "YYYY-MM-DDTHH:mm" (เวลาไทย) */
-  startAt?: string;
-  endAt?: string;
-  /** ปักหมุดไว้บนสุดและเน้นสี */
-  featured?: boolean;
   /** รูปเล็กหน้าปุ่ม (data URL หรือ https) */
   image?: string;
   /** ไอคอนแบรนด์หน้าปุ่ม (คีย์ของ PLATFORMS เช่น facebook) */

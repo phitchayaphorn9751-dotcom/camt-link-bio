@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
-  FaLink, FaUser, FaEye, FaUserShield, FaXmark, FaChartColumn, FaStar, FaRegStar, FaHeading, FaCirclePlay,
+  FaLink, FaUser, FaEye, FaUserShield, FaXmark, FaChartColumn, FaHeading, FaCirclePlay,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import AdminsPanel from "./AdminsPanel";
@@ -13,7 +13,7 @@ import SharePanel from "./SharePanel";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
-import { embedSrc, scheduleStatus } from "@/lib/linkutils";
+import { embedSrc } from "@/lib/linkutils";
 import { BG_DIM, BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats" | "admins";
@@ -122,8 +122,6 @@ async function makeShareImage(d: SiteData): Promise<string> {
   return out;
 }
 
-const STATUS_LABEL = { live: "", pending: "รอเวลาแสดง", expired: "หมดเวลาแล้ว" } as const;
-
 export default function AdminApp({
   initial, stats, email, dev,
 }: { initial: SiteData; stats: StatRow[]; email: string; dev: boolean }) {
@@ -203,8 +201,6 @@ export default function AdminApp({
   const addItem = (type: LinkType) =>
     patch({ links: [{ id: uid(), type, title: "", url: "", active: true }, ...data.links] });
 
-  const now = Date.now();
-
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex items-center gap-2.5 border-b border-line bg-white/95 px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur">
@@ -273,9 +269,7 @@ export default function AdminApp({
               </div>
 
               {data.links.map((l, i) => {
-                const st = scheduleStatus(l, now);
                 const emb = l.type === "embed" ? embedSrc(l.url) : null;
-                const hasOpts = !!(l.startAt || l.endAt || l.featured);
                 return (
                   <div
                     key={l.id}
@@ -286,7 +280,7 @@ export default function AdminApp({
                       if (dragFrom.current !== null) patch({ links: move(data.links, dragFrom.current, i) });
                       dragFrom.current = null;
                     }}
-                    className={`rounded-2xl p-3.5 shadow-sm transition ${l.type === "header" ? "bg-plum/5" : "bg-white"} ${l.active && st === "live" ? "" : "opacity-60"}`}
+                    className={`rounded-2xl p-3.5 shadow-sm transition ${l.type === "header" ? "bg-plum/5" : "bg-white"} ${l.active ? "" : "opacity-60"}`}
                   >
                     <div className="flex gap-2.5">
                       <FaGripVertical className="mt-3.5 hidden shrink-0 cursor-grab text-muted/50 sm:block" />
@@ -295,8 +289,6 @@ export default function AdminApp({
                           <span className="rounded-full bg-canvas px-2 py-0.5">
                             {l.type === "link" ? "ลิงก์" : l.type === "header" ? "หัวข้อ" : "ฝังสื่อ"}
                           </span>
-                          {l.featured && <span className="text-gold">★ ปักหมุด</span>}
-                          {st !== "live" && <span className="text-amber-700">{STATUS_LABEL[st]}</span>}
                         </div>
                         <input className={input}
                           placeholder={l.type === "header" ? "ชื่อหัวข้อ เช่น หลักสูตร" : l.type === "embed" ? "ชื่อ (ไม่บังคับ)" : "ชื่อปุ่ม เช่น สมัครเรียน"}
@@ -341,32 +333,6 @@ export default function AdminApp({
                           <p className={`text-xs ${emb ? "text-teal-700" : "text-red-600"}`}>
                             {emb ? "✓ ฝังได้" : "ยังไม่รองรับลิงก์นี้ (รองรับ YouTube, Spotify, Google Maps ที่เป็นลิงก์ค้นหาหรือ embed)"}
                           </p>
-                        )}
-                        {l.type !== "header" && (
-                          <details open={hasOpts} className="group rounded-xl border border-line px-3 py-2 text-sm">
-                            <summary className="cursor-pointer text-muted select-none">ตัวเลือกเพิ่มเติม (ตั้งเวลา{l.type === "link" ? " · ปักหมุด" : ""})</summary>
-                            <div className="mt-3 space-y-3">
-                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <label className="text-xs text-muted">เริ่มแสดง
-                                  <input type="datetime-local" className={`${input} mt-1`} value={l.startAt ?? ""}
-                                    onChange={(e) => setLink(i, { startAt: e.target.value || undefined })} />
-                                </label>
-                                <label className="text-xs text-muted">หยุดแสดง
-                                  <input type="datetime-local" className={`${input} mt-1`} value={l.endAt ?? ""}
-                                    onChange={(e) => setLink(i, { endAt: e.target.value || undefined })} />
-                                </label>
-                              </div>
-                              {l.type === "link" && (
-                                <div className="flex flex-wrap items-center gap-3">
-                                  <button onClick={() => setLink(i, { featured: !l.featured })}
-                                    className={`flex h-10 items-center gap-2 rounded-xl border px-3 ${l.featured ? "border-gold bg-gold/10 text-plum-deep" : "border-line"}`}>
-                                    {l.featured ? <FaStar className="text-gold" /> : <FaRegStar />} ปักหมุดไว้บนสุด
-                                  </button>
-                                </div>
-                              )}
-                              <p className="text-[11px] text-muted">เวลาตามเขตเวลาไทย · ปล่อยว่างถ้าไม่ต้องการจำกัด</p>
-                            </div>
-                          </details>
                         )}
                       </div>
                     </div>
