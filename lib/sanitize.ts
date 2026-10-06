@@ -53,8 +53,11 @@ export function sanitizeSite(input: unknown): SiteData {
       description: str(i.seo?.description, 200) || undefined,
       image: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str(i.seo?.image, 400_000)) ? str(i.seo?.image, 400_000) : undefined,
     },
-    links: (Array.isArray(i.links) ? i.links : []).slice(0, 200).map((l: Partial<LinkItem>): LinkItem => {
-      const type: LinkType = l.type === "header" || l.type === "embed" ? l.type : "link";
+    links: (Array.isArray(i.links) ? i.links : [])
+      .filter((l: { type?: string; title?: string }) => l.type !== "embed" || str(l.title, 100))
+      .slice(0, 200)
+      .map((l: Partial<LinkItem>): LinkItem => {
+      const type: LinkType = l.type === "header" ? "header" : "link";
       const img = str(l.image, 60_000);
       return {
         id: str(l.id, 40) || crypto.randomUUID(),

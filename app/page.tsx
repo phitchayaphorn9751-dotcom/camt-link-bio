@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { redirect } from "next/navigation";
 import LinkPage from "@/components/LinkPage";
+import PageEffects from "@/components/PageEffects";
+import { getSite } from "@/lib/store";
 import { bgVersion } from "@/lib/theme";
-import { addStat, getSite } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
+// หน้านี้สร้างครั้งเดียวแล้วเสิร์ฟจาก CDN: ไม่ถามฐานข้อมูลตอนมีคนเข้า
+// (อัปเดตทันทีเมื่อกดบันทึกใน admin ผ่าน revalidateTag/revalidatePath)
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile, theme, seo } = await getSite();
@@ -25,19 +26,11 @@ export async function generateViewport(): Promise<Viewport> {
   return { themeColor: theme.bg1, width: "device-width", initialScale: 1 };
 }
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ code?: string; error_description?: string }>;
-}) {
-  // ถ้า Supabase ส่งผลล็อกอินกลับมาที่หน้าแรก ให้ส่งต่อไปจัดการที่ที่ถูกต้อง
-  const q = await searchParams;
-  if (q.code) redirect(`/auth/callback?code=${encodeURIComponent(q.code)}`);
-  if (q.error_description) redirect(`/admin/login?error=${encodeURIComponent(q.error_description)}`);
+export default async function Home() {
   const data = await getSite();
-  await addStat("view");
   return (
     <main>
+      <PageEffects />
       <LinkPage data={data} />
     </main>
   );

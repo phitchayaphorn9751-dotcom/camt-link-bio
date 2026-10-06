@@ -1,4 +1,4 @@
-export type LinkType = "link" | "header" | "embed";
+export type LinkType = "link" | "header";
 export type LinkItem = {
   id: string;
   type: LinkType;

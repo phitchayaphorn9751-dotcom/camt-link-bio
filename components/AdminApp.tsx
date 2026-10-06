@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowUp, FaArrowDown, FaGripVertical, FaPlus, FaTrash, FaArrowUpRightFromSquare,
-  FaLink, FaUser, FaEye, FaUserShield, FaXmark, FaChartColumn, FaHeading, FaCirclePlay,
+  FaLink, FaUser, FaEye, FaUserShield, FaXmark, FaChartColumn, FaHeading,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import AdminsPanel from "./AdminsPanel";
@@ -13,7 +13,6 @@ import SharePanel from "./SharePanel";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
 import StatsPanel from "./StatsPanel";
 import ThemePicker from "./ThemePicker";
-import { embedSrc } from "@/lib/linkutils";
 import { BG_DIM, BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LinkItem, LinkType, NAME_SIZE, SiteData, StatRow, Theme } from "@/lib/types";
 
 type Tab = "links" | "profile" | "stats" | "admins";
@@ -258,7 +257,6 @@ export default function AdminApp({
                   {([
                     ["link", "ลิงก์", FaPlus],
                     ["header", "หัวข้อ", FaHeading],
-                    ["embed", "ฝังสื่อ", FaCirclePlay],
                   ] as const).map(([t, label, Icon]) => (
                     <button key={t} onClick={() => addItem(t)}
                       className={`flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-sm font-medium active:scale-95 ${t === "link" ? "bg-gold text-plum-deep" : "bg-white text-plum shadow-sm"}`}>
@@ -269,7 +267,6 @@ export default function AdminApp({
               </div>
 
               {data.links.map((l, i) => {
-                const emb = l.type === "embed" ? embedSrc(l.url) : null;
                 return (
                   <div
                     key={l.id}
@@ -287,15 +284,15 @@ export default function AdminApp({
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex items-center gap-2 text-[11px] text-muted">
                           <span className="rounded-full bg-canvas px-2 py-0.5">
-                            {l.type === "link" ? "ลิงก์" : l.type === "header" ? "หัวข้อ" : "ฝังสื่อ"}
+                            {l.type === "link" ? "ลิงก์" : "หัวข้อ"}
                           </span>
                         </div>
                         <input className={input}
-                          placeholder={l.type === "header" ? "ชื่อหัวข้อ เช่น หลักสูตร" : l.type === "embed" ? "ชื่อ (ไม่บังคับ)" : "ชื่อปุ่ม เช่น สมัครเรียน"}
+                          placeholder={l.type === "header" ? "ชื่อหัวข้อ เช่น หลักสูตร" : "ชื่อปุ่ม เช่น สมัครเรียน"}
                           value={l.title} onChange={(e) => setLink(i, { title: e.target.value })} />
                         {l.type !== "header" && (
                           <input className={input} inputMode="url" autoCapitalize="none"
-                            placeholder={l.type === "embed" ? "ลิงก์ YouTube / Spotify / Google Maps" : "https://…"}
+                            placeholder="https://…"
                             value={l.url} onChange={(e) => setLink(i, { url: e.target.value })} />
                         )}
                         {l.type === "link" && (
@@ -328,11 +325,6 @@ export default function AdminApp({
                             </div>
                             {l.image && <p className="text-[11px] text-muted">รูปที่อัปโหลดจะแสดงแทนไอคอน (ตัดเป็นสี่เหลี่ยมจัตุรัสอัตโนมัติ)</p>}
                           </div>
-                        )}
-                        {l.type === "embed" && l.url && (
-                          <p className={`text-xs ${emb ? "text-teal-700" : "text-red-600"}`}>
-                            {emb ? "✓ ฝังได้" : "ยังไม่รองรับลิงก์นี้ (รองรับ YouTube, Spotify, Google Maps ที่เป็นลิงก์ค้นหาหรือ embed)"}
-                          </p>
                         )}
                       </div>
                     </div>

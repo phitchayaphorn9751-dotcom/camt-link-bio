@@ -3,8 +3,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getSite } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
-
 const font = (f: string) => fs.readFile(path.join(process.cwd(), "assets", "fonts", f));
 
 /**

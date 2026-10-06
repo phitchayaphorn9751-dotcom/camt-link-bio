@@ -1,5 +1,5 @@
 import { FaChevronRight } from "react-icons/fa6";
-import { embedSrc, isLive } from "@/lib/linkutils";
+import { isLive } from "@/lib/linkutils";
 import { bgVersion, buttonCss, themeBackground } from "@/lib/theme";
 import { BIO_SIZE, DEFAULT_FOOTER, FONT_OPTIONS, LINK_SIZE, LOGO_SIZE, NAME_SIZE, SPACING, type SiteData } from "@/lib/types";
 import { BRAND, PLATFORMS, SocialIcon } from "./SocialIcon";
@@ -10,10 +10,13 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
   const shown = links.filter((l) => {
     if (!isLive(l)) return false;
     if (l.type === "header") return !!l.title;
-    if (l.type === "embed") return !!embedSrc(l.url);
     return !!l.title && !!l.url;
   });
   const ordered = shown;
+  // รูปที่เก็บเป็น data URL ส่งเป็นไฟล์แยก (แคชได้) แทนการฝังใน HTML; พรีวิวในหน้า admin ใช้ data URL ตรง ๆ
+  const avatarSrc = !preview && profile.avatar.startsWith("data:") ? `/avatar?v=${bgVersion(profile.avatar)}` : profile.avatar;
+  const imgSrc = (l: { id: string; image?: string }) =>
+    !preview && l.image?.startsWith("data:") ? `/li/${l.id}?v=${bgVersion(l.image)}` : l.image;
   const bgSrc = theme.bgImage ? (preview ? theme.bgImage : `/bg?v=${bgVersion(theme.bgImage)}`) : undefined;
   const sp = SPACING[theme.spacing ?? "normal"];
   const font = theme.font && FONT_OPTIONS[theme.font] ? `var(${FONT_OPTIONS[theme.font].cssVar}), ` : "";
@@ -29,7 +32,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
         {profile.avatar && (
           <div className="animate-rise rounded-full p-1" style={{ background: theme.avatarWhite ? "transparent" : `linear-gradient(135deg, ${theme.button}, transparent 70%)` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={profile.avatar} alt="" className={`${LOGO_SIZE[theme.logo ?? "md"]} rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
+            <img src={avatarSrc} alt="" className={`${LOGO_SIZE[theme.logo ?? "md"]} rounded-full object-contain p-2 ${theme.avatarWhite ? "bg-white shadow-lg" : "bg-white/10 backdrop-blur-sm"}`} />
           </div>
         )}
         <h1 className="font-display animate-rise mt-5 text-center leading-tight font-bold" style={{ animationDelay: "60ms", fontSize: theme.nameSize ?? NAME_SIZE.def, fontFamily: font ? "inherit" : undefined }}>
@@ -43,32 +46,12 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
 
         <div className={`mt-8 flex w-full flex-col ${sp.gap}`}>
           {ordered.map((l, i) => {
-            const delay = { animationDelay: `${160 + i * 60}ms` };
+            const delay = { animationDelay: `${Math.min(140 + i * 40, 440)}ms` };
             if (l.type === "header") {
               return (
                 <h2 key={l.id} className="animate-rise mt-3 text-center text-sm font-semibold tracking-wide uppercase opacity-80" style={delay}>
                   {l.title}
                 </h2>
-              );
-            }
-            if (l.type === "embed") {
-              const e = embedSrc(l.url)!;
-              return (
-                <div
-                  key={l.id}
-                  className="animate-rise w-full overflow-hidden rounded-2xl bg-black/20 shadow-lg shadow-black/15"
-                  style={{ ...delay, aspectRatio: e.ratio, height: e.height }}
-                >
-                  <iframe
-                    src={e.src}
-                    title={l.title || "embed"}
-                    loading="lazy"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-                    className="h-full w-full border-0"
-                  />
-                </div>
               );
             }
             const css = buttonCss(theme);
@@ -82,7 +65,7 @@ export default function LinkPage({ data, preview = false }: { data: SiteData; pr
               >
                 {l.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={l.image} alt="" className="absolute left-2.5 h-10 w-10 rounded-xl object-cover" />
+                  <img src={imgSrc(l)} alt="" loading="lazy" className="absolute left-2.5 h-10 w-10 rounded-xl object-cover" />
                 ) : l.icon && PLATFORMS[l.icon] ? (
                   <span className="absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl shadow-sm" style={{ color: BRAND[l.icon] }}>
                     <SocialIcon platform={l.icon} />

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -26,13 +27,21 @@ async function writeFile(d: FileShape) {
   await fs.writeFile(FILE, JSON.stringify(d, null, 2));
 }
 
-export async function getSite(): Promise<SiteData> {
+/** อ่านจากฐานข้อมูลตรง ๆ (ไม่แคช): ใช้ในหน้า admin เพื่อให้เห็นข้อมูลล่าสุดเสมอ */
+export async function getSiteFresh(): Promise<SiteData> {
   if (hasSupabase) {
-    const { data } = await db().from("site").select("data").eq("id", 1).maybeSingle();
+    const { data, error } = await db().from("site").select("data").eq("id", 1).maybeSingle();
+    if (error) throw new Error(`อ่านข้อมูลไม่สำเร็จ: ${error.message}`);
     return (data?.data as SiteData) ?? DEFAULT_SITE;
   }
   return (await readFile()).site;
 }
+
+/**
+ * ข้อมูลสำหรับหน้าสาธารณะ: แคชไว้ ไม่ต้องถามฐานข้อมูลทุกครั้งที่มีคนเข้า
+ * ล้างแคชอัตโนมัติเมื่อกดบันทึกใน admin (tag "site") และหมดอายุเองทุก 1 ชั่วโมงเพื่อความปลอดภัย
+ */
+export const getSite = unstable_cache(getSiteFresh, ["site-v2"], { tags: ["site"], revalidate: 3600 });
 
 export async function saveSite(site: SiteData) {
   if (hasSupabase) {
